@@ -547,3 +547,27 @@ button:disabled {
     font-size: 18px;
   }
 }
+
+.view-cards, .study-subjects {
+  display:flex;
+  gap:6px;
+}
+.view-card {
+  background:var(--surface);
+  color:var(--fg);
+  border:1px solid var(--border);
+  border-radius:4px;
+  flex:1;
+  min-width:0;
+  cursor:pointer;
+  padding:6px;
+}
+.view-card svg {display:block;width:100%;height:auto;}
+.view-card span {text-transform:capitalize;}
+.study-subjects {flex-wrap:wrap;}
+.study-subjects a {text-decoration:none;}
+.study-subjects [aria-current] {background:var(--fg);color:var(--bg);}
+@media(max-width:740px) {
+  .side:has(.view-cards) {grid-template-columns:1fr 1fr;}
+  .view-cards,.study-subjects {grid-column:1/-1;}
+}

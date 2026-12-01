@@ -4,7 +4,7 @@ import { chain, LENGTHS, type Move } from "./mechanism";
 import { silhouette, type View } from "./projection";
 import { refine } from "./refine";
 import { fitSpatial } from "./spatial-fit";
-import { planUnfold } from "./unfold";
+import { planUnfold, route } from "./unfold";
 
 export type Figure = {
   length: number;
@@ -198,30 +198,8 @@ function candidates(
   }
   return completed;
 }
-export function route(turns: number[], length: number): Move[] | null {
-  const moves = turns.flatMap((clicks, i) =>
-    clicks ? [{ joint: i + 1, clicks }] : [],
-  );
-  for (const order of [moves, [...moves].reverse()]) {
-    const pose = Array<number>(length - 1).fill(0),
-      accepted: Move[] = [];
-    for (const m of order) {
-      let ok = false;
-      for (const clicks of m.clicks === 2 ? [2, -2] : [m.clicks]) {
-        const move = { ...m, clicks };
-        if (!blockedPair(chain(pose), move)) {
-          accepted.push(move);
-          pose[m.joint - 1] += clicks;
-          ok = true;
-          break;
-        }
-      }
-      if (!ok) break;
-    }
-    if (accepted.length === moves.length) return accepted;
-  }
-  return null;
-}
+
+export { route } from "./unfold";
 
 function planarSearch(mask: Mask, length: number): Figure {
   let best: Figure = { length, moves: [], angle: Math.PI / 4, score: 0 };

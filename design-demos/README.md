@@ -4,9 +4,9 @@ Open the index to compare the three interactive drafts. The alternate compositio
 
 Run `./node_modules/.bin/bun design-demos/build.ts` from the repository root, then `./node_modules/.bin/bun design-demos/serve.ts`. Open http://127.0.0.1:4387/. The loopback server runs until its process exits. Each full draft embeds its fonts, styles, geometry and controls and can also be viewed separately offline.
 
-The three drafts use the same validated fold data. The CPU canvas projects the engine’s triangular prisms and highlights the held wedge. These are design prototypes. Production shadcn/ui components, Three.js rendering in the player, and mounting the selected player on a Vike page are the implementation work after direction selection.
+Fold studio and Fold guide run the registered-view solver on opening. Choose Duck, Swan, Hollow ball or Diamond ring in the studio, then open the guide for the same figure. Each reference-view button rotates the current model. The player draws the engine’s triangular prisms with a CPU canvas renderer and highlights the held wedge. These are design prototypes. See [Folding against a 3D target](../docs/multiview.md) for running the solver on closed OBJ meshes or structured data.
 
-The default subject uses the bundled Gulf of Aqaba seahorse photograph. Add `?subject=swan` to a player URL to compare the original drawn reference. A saved result includes the normalized mask, moves and matched camera direction for each length.
+The single-view archive preserves the earlier length comparison for a Gulf of Aqaba seahorse photograph. Add `?subject=swan` or `?subject=seahorse` to open a historical study in the studio. These experiments score a single projection.
 
 Run the solver on decoded RGBA pixels with `bun scripts/solve-rgba.ts <width> <height> [lengths...] < pixels.rgba`. The output is JSON. To reproduce the seahorse results with FFmpeg as the image decoder, run this from the repository root.
 

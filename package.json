@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --hot src/server.ts",
-    "build": "bun build ./index.html ./src/search.worker.ts --outdir=dist --minify --target=browser",
+    "dev": "bun design-demos/build.ts && bun design-demos/serve.ts",
+    "build": "bun design-demos/build.ts",
     "test": "bun test tests",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",

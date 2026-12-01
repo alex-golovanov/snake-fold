@@ -5,15 +5,23 @@ import swan from "./assets/swan.json";
 import seahorse from "./assets/seahorse.json";
 declare const REFERENCE_PHOTO: string;
 import { drawSnake, initialCamera } from "./model";
+import { openStudy, studyPanel } from "./solid-study";
 
 const main = document.querySelector("main")!;
 const mode = document.body.dataset.direction!;
-const showSwan = new URL(location.href).searchParams.get("subject") === "swan";
+const params = new URL(location.href).searchParams;
+const showSwan = params.get("subject") === "swan";
+const study =
+  (mode === "studio" || mode === "guide") && !["seahorse","swan"].includes(params.get("subject") ?? "")
+    ? openStudy(params.get("figure"))
+    : null;
+let rollOverride: number | undefined;
 const data = showSwan ? swan : seahorse;
-const subject = showSwan ? "Swan" : "Seahorse";
-const figs: Figure[] = data.figures;
+const subject = study?.name ?? (showSwan ? "Swan" : "Seahorse");
+const figs: Figure[] = study ? [study.figure] : data.figures;
 const creditUrl = "https://commons.wikimedia.org/wiki/File:Hippocampus.jpg";
 function referencePanel() {
+  if (study) return studyPanel(study);
   const mask =
     '<canvas data-target aria-label="' +
     subject +
@@ -26,7 +34,7 @@ function referencePanel() {
     );
   return `<h3>Reference photograph</h3><div class="reference photo-pair"><a href="${creditUrl}" target="_blank" rel="noreferrer"><img src="${REFERENCE_PHOTO}" alt="Golden seahorse with a long snout and curled tail in the Gulf of Aqaba"></a>${mask}</div><div><strong>Seahorse</strong><p class="small"><a href="${creditUrl}" target="_blank" rel="noreferrer">Mohammed Al Momany · NOAA collection</a></p></div>`;
 }
-let fig = figs.find((f) => f.length === 24)!;
+let fig = figs.find((f) => f.length === 24) ?? figs[0];
 let step =
   mode === "guide" ? Math.max(1, fig.moves.length - 1) : fig.moves.length;
 let t = step;
@@ -87,10 +95,16 @@ function paint() {
       n === fig.length && (mark !== f.moves.length || mode === "guide")
         ? (f.moves[Math.max(0, Math.ceil(mark) - 1)]?.joint ?? 0)
         : 0;
+    const poses = poseAt(n, f.moves, mark);
+    if (study)
+      for (const p of poses) {
+        p.origin.applyMatrix4(study.rotation);
+        for (const axis of [p.x, p.y, p.z]) axis.applyMatrix4(study.rotation);
+      }
     drawSnake(
       canvas,
-      poseAt(n, f.moves, mark),
-      f.angle,
+      poses,
+      rollOverride ?? f.angle,
       cameras.get(n) ?? initialCamera(f.view),
       active,
     );
@@ -160,15 +174,24 @@ function render() {
     '">';
   if (mode === "studio") {
     main.innerHTML =
-      '<div class="top"><div><h1>Fold studio</h1><p class="sub">Match a reference silhouette, then learn the folds.</p></div></div><div class="work">' +
+      '<div class="top"><div><h1>Fold studio</h1><p class="sub">' +
+      (study
+        ? "Rotate the finished figure or replay it from a straight snake."
+        : "Match a reference silhouette, then learn the folds.") +
+      '</p></div></div><div class="work">' +
       stage(fig.length, subject + " · " + fig.length + " wedges") +
       '<aside class="side">' +
       referencePanel() +
-      '<div class="size-control"><label class="small">Snake length in wedges</label>' +
-      sizes() +
-      '</div><div class="stats"><div><b>' +
+      (study
+        ? ""
+        : '<div class="size-control"><label class="small">Snake length in wedges</label>' +
+          sizes() +
+          "</div>") +
+      '<div class="stats"><div><b>' +
       Math.round(fig.score * 100) +
-      '%</b><span class="small">Outline overlap</span></div><div><b>' +
+      '%</b><span class="small">' +
+      (study ? "Lowest view match" : "Outline overlap") +
+      "</span></div><div><b>" +
       fig.moves.length +
       '</b><span class="small">Folds</span></div></div></aside></div>' +
       bar;
@@ -273,6 +296,26 @@ function toStep(next: number, autoplay = false) {
 main.addEventListener("click", (event) => {
   const button = (event.target as Element).closest("button");
   if (!button) return;
+  if (button.dataset.view && study) {
+    const view = button.dataset.view;
+    const c = cameras.get(fig.length);
+    if (!c) return;
+    rollOverride = view === "home" ? undefined : 0;
+    c.yaw =
+      view === "home"
+        ? study.figure.view.yaw
+        : view === "side"
+          ? Math.PI / 2
+          : 0;
+    c.pitch =
+      view === "home"
+        ? study.figure.view.pitch
+        : view === "top"
+          ? -Math.PI / 2
+          : 0;
+    paint();
+    return;
+  }
   if (button.dataset.size) {
     stop();
     fig = figs.find((f) => f.length === Number(button.dataset.size))!;

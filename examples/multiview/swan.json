@@ -1,0 +1,8 @@
+{
+  "dimensions": [4, 4, 3],
+  "views": {
+    "front": ["9399", "6cff", "00ff", "006c"],
+    "side": ["0f0", "fff", "fff", "0f0"],
+    "top": ["0039", "ffff", "006c"]
+  }
+}
