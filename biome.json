@@ -1,0 +1,6 @@
+{
+  "files": { "includes": ["**", "!**/.local", "!**/.firecrawl", "!**/dist"] },
+  "formatter": { "enabled": true, "indentStyle": "space" },
+  "linter": { "enabled": true, "rules": { "preset": "recommended" } },
+  "assist": { "enabled": true }
+}
