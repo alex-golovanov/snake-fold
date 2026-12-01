@@ -1,0 +1,331 @@
+import { poseAt } from "../src/mechanism";
+import { stepInstruction } from "../src/playback";
+import data from "./assets/swan.json";
+import { drawSnake, initialCamera } from "./model";
+
+const main = document.querySelector("main")!;
+const mode = document.body.dataset.direction!;
+const figs = data.figures;
+let fig = figs.find((f) => f.length === 24)!;
+let step =
+  mode === "guide" ? Math.max(1, fig.moves.length - 1) : fig.moves.length;
+let t = step;
+let frame = 0,
+  playing = false,
+  animating = false;
+const cameras = new Map<number, ReturnType<typeof initialCamera>>();
+const byId = (id: string) => document.getElementById(id);
+function target(canvas: HTMLCanvasElement) {
+  canvas.width = 48;
+  canvas.height = 48;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.fillStyle = getComputedStyle(document.documentElement)
+    .getPropertyValue("--fg")
+    .trim();
+  data.mask.forEach((v, i) => {
+    if (v) ctx.fillRect(i % 48, Math.floor(i / 48), 1, 1);
+  });
+}
+function controls() {
+  return '<div class="transport"><button class="btn" data-act="prev" aria-label="Previous fold">← Prev</button><button class="btn primary" data-act="play">Play folds</button><button class="btn" data-act="next" aria-label="Next fold">Next →</button></div>';
+}
+function stage(n: number, caption: string) {
+  return (
+    '<div class="stage"><div class="cap"><span class="tag">' +
+    caption +
+    '</span></div><canvas tabindex="0" data-len="' +
+    n +
+    '" aria-label="Rotate the ' +
+    n +
+    '-wedge model with left and right arrow keys"></canvas><span class="hint">Drag to rotate</span></div>'
+  );
+}
+const sizes = () =>
+  '<div class="sizes" aria-label="Snake length">' +
+  figs
+    .map(
+      (f) =>
+        '<button data-size="' +
+        f.length +
+        '" aria-pressed="' +
+        (fig === f) +
+        '">' +
+        f.length +
+        "</button>",
+    )
+    .join("") +
+  "</div>";
+function paint() {
+  for (const canvas of main.querySelectorAll<HTMLCanvasElement>(
+    "canvas[data-len]",
+  )) {
+    const n = Number(canvas.dataset.len),
+      f = figs.find((x) => x.length === n)!;
+    const mark = n === fig.length ? t : f.moves.length;
+    const active =
+      n === fig.length && (mark !== f.moves.length || mode === "guide")
+        ? (f.moves[Math.max(0, Math.ceil(mark) - 1)]?.joint ?? 0)
+        : 0;
+    drawSnake(
+      canvas,
+      poseAt(n, f.moves, mark),
+      f.angle,
+      cameras.get(n) ?? initialCamera(),
+      active,
+    );
+  }
+  for (const c of main.querySelectorAll<HTMLCanvasElement>("[data-target]"))
+    target(c);
+}
+function details() {
+  const m = fig.moves[Math.max(0, step - 1)];
+  if (byId("count"))
+    byId("count")!.textContent =
+      step === fig.moves.length
+        ? "Finished figure"
+        : step === 0
+          ? "Straight starting position"
+          : `Fold ${step} of ${fig.moves.length}`;
+  if (byId("instruction"))
+    byId("instruction")!.textContent =
+      step === 0
+        ? "Start with a straight snake. Count wedges from the held end."
+        : step === fig.moves.length
+          ? "Replay the folds or step backward to inspect the shape."
+          : stepInstruction(m);
+  if (byId("guide-count"))
+    byId("guide-count")!.textContent =
+      `Swan · Fold ${step} of ${fig.moves.length}`;
+  if (byId("guide-title")) {
+    byId("guide-title")!.innerHTML =
+      step === 0
+        ? "Straighten the snake."
+        : "Hold <span>wedge " + m.joint + ".</span>";
+    byId("guide-copy")!.textContent =
+      step === 0
+        ? "Count from the held end. Advance one fold to begin."
+        : stepInstruction(m).split(". ")[1] +
+          " Look down the joint from the moving tail toward the held wedge.";
+  }
+  for (const el of main.querySelectorAll<HTMLButtonElement>("[data-act]")) {
+    const a = el.dataset.act;
+    el.disabled =
+      (a === "prev" && step === 0) ||
+      (a === "next" && step === fig.moves.length);
+    if (a === "play")
+      el.textContent = playing
+        ? "Pause"
+        : step === fig.moves.length
+          ? "Replay folds"
+          : "Play folds";
+  }
+  for (const b of main.querySelectorAll("[data-step]")) {
+    if (Number(b.getAttribute("data-step")) === step)
+      b.setAttribute("aria-current", "step");
+    else b.removeAttribute("aria-current");
+  }
+  const scrub = byId("scrub") as HTMLInputElement | null;
+  if (scrub) scrub.value = String(step);
+}
+function render() {
+  const small = '<p class="note" id="instruction"></p>';
+  const bar =
+    '<div class="player"><div><strong id="count"></strong>' +
+    small +
+    "</div>" +
+    controls() +
+    '</div><input id="scrub" class="scrub" aria-label="Fold position" type="range" min="0" max="' +
+    fig.moves.length +
+    '">';
+  if (mode === "studio") {
+    main.innerHTML =
+      '<div class="top"><div><h1>Fold studio</h1><p class="sub">Match a reference silhouette, then learn the folds.</p></div></div><div class="work">' +
+      stage(fig.length, "Swan · " + fig.length + " wedges") +
+      '<aside class="side"><h3>Reference silhouette</h3><div class="reference"><canvas data-target aria-label="Swan target silhouette"></canvas></div><div><strong>Swan</strong><p class="small">Side view</p></div><div class="size-control"><label class="small">Snake length in wedges</label>' +
+      sizes() +
+      '</div><div class="stats"><div><b>' +
+      Math.round(fig.score * 100) +
+      '%</b><span class="small">Outline overlap</span></div><div><b>' +
+      fig.moves.length +
+      '</b><span class="small">Folds</span></div></div></aside></div>' +
+      bar;
+  } else if (mode === "guide") {
+    main.innerHTML =
+      '<div class="guide"><aside><div class="counter" id="guide-count"></div><h1 id="guide-title"></h1><p class="sub" id="guide-copy"></p>' +
+      controls() +
+      "</aside>" +
+      stage(fig.length, "Held wedge in amber") +
+      '</div><div class="instructions" aria-label="Jump to fold">' +
+      fig.moves
+        .map(
+          (m, i) =>
+            '<button data-step="' +
+            (i + 1) +
+            '"><b>Fold ' +
+            (i + 1) +
+            "</b>Wedge " +
+            m.joint +
+            "</button>",
+        )
+        .join("") +
+      "</div>";
+  } else {
+    main.innerHTML =
+      '<div class="top"><div><h1 class="comparison-title">One swan, two lengths.</h1><p class="sub">Compare the best outline each search found. Select a figure to replay its folds.</p></div><div class="target-line"><canvas data-target aria-label="Reference outline"></canvas><span class="small">Reference<br><strong>Swan</strong></span></div></div><div class="compare">' +
+      [24, 48]
+        .map((n) => {
+          const f = figs.find((x) => x.length === n)!;
+          return (
+            '<article class="' +
+            (fig === f ? "focused" : "") +
+            '"><div><h2>' +
+            n +
+            ' wedges</h2><span class="small">' +
+            f.moves.length +
+            " folds</span></div>" +
+            stage(n, "Side study") +
+            "<footer><span><b>" +
+            Math.round(100 * f.score) +
+            '%</b> outline overlap</span><button class="btn" data-size="' +
+            n +
+            '" aria-pressed="' +
+            (fig === f) +
+            '">' +
+            (fig === f ? "Selected" : "Select figure") +
+            "</button></footer></article>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      bar;
+  }
+  details();
+  paint();
+  attachOrbit();
+}
+function stop() {
+  cancelAnimationFrame(frame);
+  playing = false;
+  animating = false;
+}
+function toStep(next: number, autoplay = false) {
+  stop();
+  playing = autoplay;
+  const from = t;
+  step = Math.max(0, Math.min(fig.moves.length, next));
+  details();
+  const start = performance.now(),
+    duration = matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 0
+      : Math.min(850, Math.abs(step - from) * 560);
+  animating = true;
+  const animate = (now: number) => {
+    const u = duration ? Math.min(1, (now - start) / duration) : 1;
+    t = from + (step - from) * u * u * (3 - 2 * u);
+    paint();
+    if (u < 1) {
+      frame = requestAnimationFrame(animate);
+      return;
+    }
+    animating = false;
+    t = step;
+    if (playing && step < fig.moves.length) {
+      const ended = performance.now();
+      const wait = (clock: number) => {
+        if (clock - ended > 650) toStep(step + 1, true);
+        else frame = requestAnimationFrame(wait);
+      };
+      frame = requestAnimationFrame(wait);
+    } else {
+      playing = false;
+      details();
+    }
+  };
+  frame = requestAnimationFrame(animate);
+}
+main.addEventListener("click", (event) => {
+  const button = (event.target as Element).closest("button");
+  if (!button) return;
+  if (button.dataset.size) {
+    stop();
+    fig = figs.find((f) => f.length === Number(button.dataset.size))!;
+    step = t = fig.moves.length;
+    render();
+    return;
+  }
+  if (button.dataset.step) {
+    toStep(Number(button.dataset.step));
+    return;
+  }
+  const a = button.dataset.act;
+  if (a === "play") {
+    if (playing) {
+      stop();
+      step = Math.round(t);
+      t = step;
+      details();
+      paint();
+      return;
+    }
+    if (step === fig.moves.length) {
+      step = t = 0;
+      paint();
+    }
+    toStep(step + 1, true);
+  } else if (a === "prev" || a === "next")
+    toStep(step + (a === "prev" ? -1 : 1));
+});
+main.addEventListener("input", (e) => {
+  const input = e.target as HTMLInputElement;
+  if (input.id === "scrub") {
+    stop();
+    step = t = Number(input.value);
+    details();
+    paint();
+  }
+});
+function attachOrbit() {
+  for (const c of main.querySelectorAll<HTMLCanvasElement>(
+    "canvas[data-len]",
+  )) {
+    const n = Number(c.dataset.len);
+    if (!cameras.has(n)) cameras.set(n, initialCamera());
+    const camera = cameras.get(n)!;
+    let drag: { x: number; y: number } | null = null;
+    c.onpointerdown = (e) => {
+      drag = { x: e.clientX, y: e.clientY };
+      c.setPointerCapture(e.pointerId);
+    };
+    c.onpointermove = (e) => {
+      if (!drag) return;
+      camera.yaw += (e.clientX - drag.x) * 0.012;
+      camera.pitch = Math.max(
+        -1.3,
+        Math.min(1.3, camera.pitch + (e.clientY - drag.y) * 0.009),
+      );
+      drag = { x: e.clientX, y: e.clientY };
+      paint();
+    };
+    c.onpointerup = c.onpointercancel = () => {
+      drag = null;
+    };
+    c.onkeydown = (e) => {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        camera.yaw += e.key === "ArrowRight" ? 0.16 : -0.16;
+        paint();
+      }
+    };
+  }
+}
+new ResizeObserver(() => {
+  if (!animating) paint();
+}).observe(main);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paint);
+render();
+document.fonts.ready.then(paint);
+new MutationObserver(paint).observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ["data-theme"],
+});

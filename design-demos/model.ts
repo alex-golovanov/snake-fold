@@ -1,0 +1,152 @@
+import { Vector3 } from "three";
+import { type Pose, vertices } from "../src/mechanism";
+
+export type Camera = { yaw: number; pitch: number };
+export const initialCamera = (): Camera => ({ yaw: -0.34, pitch: 0.22 });
+const faces = [
+  [0, 2, 1],
+  [3, 4, 5],
+  [0, 1, 4, 3],
+  [0, 3, 5, 2],
+  [1, 2, 5, 4],
+];
+type Surface = {
+  points: Vector3[];
+  depth: number;
+  shade: number;
+  index: number;
+};
+export function drawSnake(
+  canvas: HTMLCanvasElement,
+  poses: Pose[],
+  roll: number,
+  camera: Camera,
+  active = 0,
+) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(devicePixelRatio, 2);
+  if (
+    canvas.width !== Math.round(w * dpr) ||
+    canvas.height !== Math.round(h * dpr)
+  ) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const c = Math.cos(roll),
+    s = Math.sin(roll),
+    cy = Math.cos(camera.yaw),
+    sy = Math.sin(camera.yaw),
+    cp = Math.cos(camera.pitch),
+    sp = Math.sin(camera.pitch);
+  const project = (v: Vector3) => {
+    const x = v.x * c - v.y * s,
+      y = v.x * s + v.y * c,
+      z = -x * sy + v.z * cy;
+    return new Vector3(x * cy + v.z * sy, y * cp - z * sp, y * sp + z * cp);
+  };
+  const surfaces: Surface[] = [];
+  let x0 = Infinity,
+    x1 = -Infinity,
+    y0 = Infinity,
+    y1 = -Infinity;
+  const light = new Vector3(-0.32, 0.68, 0.78).normalize();
+  for (let i = 0; i < poses.length; i++) {
+    const points = vertices(poses[i]).map(project);
+    for (const v of points) {
+      x0 = Math.min(x0, v.x);
+      x1 = Math.max(x1, v.x);
+      y0 = Math.min(y0, v.y);
+      y1 = Math.max(y1, v.y);
+    }
+    for (const ids of faces) {
+      const ps = ids.map((id) => points[id]);
+      const n = ps[1]
+        .clone()
+        .sub(ps[0])
+        .cross(ps[2].clone().sub(ps[0]))
+        .normalize();
+      if (n.z < 0.0001) continue;
+      surfaces.push({
+        points: ps,
+        depth: ps.reduce((sum, p) => sum + p.z, 0) / ps.length,
+        shade: 0.57 + 0.45 * Math.max(0, n.dot(light)),
+        index: i,
+      });
+    }
+  }
+  const scale = Math.min(
+      (w * 0.85) / (x1 - x0 || 1),
+      (h * 0.78) / (y1 - y0 || 1),
+    ),
+    mx = (x1 + x0) / 2,
+    my = (y1 + y0) / 2;
+  const sx = (x: number) => w / 2 + (x - mx) * scale,
+    sv = (y: number) => h * 0.5 - (y - my) * scale;
+  const castY = sv(y0) + Math.max(3, scale * 0.15);
+  ctx.save();
+  ctx.translate(w / 2, castY);
+  ctx.scale(Math.max(10, (x1 - x0) * scale * 0.5), Math.max(2, scale * 0.14));
+  const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  shadow.addColorStop(0, "#080d1355");
+  shadow.addColorStop(1, "#080d1300");
+  ctx.fillStyle = shadow;
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+  surfaces.sort((a, b) => a.depth - b.depth);
+  for (const f of surfaces) {
+    const base =
+      active === f.index + 1
+        ? [255, 157, 72]
+        : f.index % 2
+          ? [228, 238, 216]
+          : [67, 179, 144];
+    const color = (k: number) =>
+      "rgb(" +
+      base.map((x) => Math.min(255, Math.round(x * f.shade * k))).join(" ") +
+      ")";
+    const a = f.points[0],
+      b = f.points[Math.floor(f.points.length / 2)];
+    const grad = ctx.createLinearGradient(
+      sx(a.x),
+      sv(a.y),
+      sx(b.x) + 0.01,
+      sv(b.y) + 0.01,
+    );
+    grad.addColorStop(0, color(1.05));
+    grad.addColorStop(1, color(0.94));
+    ctx.beginPath();
+    f.points.forEach((v, i) => {
+      if (i) ctx.lineTo(sx(v.x), sv(v.y));
+      else ctx.moveTo(sx(v.x), sv(v.y));
+    });
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(13,36,33,.52)";
+    ctx.lineWidth = Math.max(0.55, Math.min(1.15, scale * 0.029));
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    if (scale > 7) {
+      const mid = f.points
+        .reduce((v, p) => v.add(p), new Vector3())
+        .multiplyScalar(1 / f.points.length);
+      ctx.beginPath();
+      f.points.forEach((v, i) => {
+        const x = sx(v.x * 0.966 + mid.x * 0.034),
+          y = sv(v.y * 0.966 + mid.y * 0.034);
+        if (i) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(255,255,255,.21)";
+      ctx.lineWidth = 0.65;
+      ctx.stroke();
+    }
+  }
+}
