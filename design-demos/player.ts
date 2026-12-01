@@ -4,7 +4,8 @@ import type { Figure } from "../src/solver";
 import swan from "./assets/swan.json";
 import seahorse from "./assets/seahorse.json";
 declare const REFERENCE_PHOTO: string;
-import { drawSnake, initialCamera } from "./model";
+import { drawSnake } from "./model";
+import { bindOrbit, orientation, restingSwan } from "./orbit";
 import { openStudy, studyPanel } from "./solid-study";
 
 const main = document.querySelector("main")!;
@@ -12,10 +13,10 @@ const mode = document.body.dataset.direction!;
 const params = new URL(location.href).searchParams;
 const showSwan = params.get("subject") === "swan";
 const study =
-  (mode === "studio" || mode === "guide") && !["seahorse","swan"].includes(params.get("subject") ?? "")
+  (mode === "studio" || mode === "guide") &&
+  !["seahorse", "swan"].includes(params.get("subject") ?? "")
     ? openStudy(params.get("figure"))
     : null;
-let rollOverride: number | undefined;
 const data = showSwan ? swan : seahorse;
 const subject = study?.name ?? (showSwan ? "Swan" : "Seahorse");
 const figs: Figure[] = study ? [study.figure] : data.figures;
@@ -41,7 +42,9 @@ let t = step;
 let frame = 0,
   playing = false,
   animating = false;
-const cameras = new Map<number, ReturnType<typeof initialCamera>>();
+const cameras = new Map(
+  figs.map((f) => [f.length, orientation(f.angle, f.view)]),
+);
 const byId = (id: string) => document.getElementById(id);
 function target(canvas: HTMLCanvasElement) {
   canvas.width = 48;
@@ -66,7 +69,7 @@ function stage(n: number, caption: string) {
     n +
     '" aria-label="Rotate the ' +
     n +
-    '-wedge model with left and right arrow keys"></canvas><span class="hint">Drag to rotate</span></div>'
+    '-wedge model with arrow keys. Press Q or E to roll. Hold Shift for one-degree keyboard turns."></canvas><span class="hint">Drag to rotate · Drag around the edge to roll</span></div>'
   );
 }
 const sizes = () =>
@@ -101,18 +104,14 @@ function paint() {
         p.origin.applyMatrix4(study.rotation);
         for (const axis of [p.x, p.y, p.z]) axis.applyMatrix4(study.rotation);
       }
-    drawSnake(
-      canvas,
-      poses,
-      rollOverride ?? f.angle,
-      cameras.get(n) ?? initialCamera(f.view),
-      active,
-    );
+    drawSnake(canvas, poses, cameras.get(n)!, active);
   }
   for (const c of main.querySelectorAll<HTMLCanvasElement>("[data-target]"))
     target(c);
 }
 function details() {
+  const base = main.querySelector<HTMLButtonElement>('[data-view="base"]');
+  if (base) base.disabled = step !== fig.moves.length;
   const m = fig.moves[Math.max(0, step - 1)];
   if (byId("count"))
     byId("count")!.textContent =
@@ -300,19 +299,16 @@ main.addEventListener("click", (event) => {
     const view = button.dataset.view;
     const c = cameras.get(fig.length);
     if (!c) return;
-    rollOverride = view === "home" ? undefined : 0;
-    c.yaw =
-      view === "home"
-        ? study.figure.view.yaw
-        : view === "side"
-          ? Math.PI / 2
-          : 0;
-    c.pitch =
-      view === "home"
-        ? study.figure.view.pitch
-        : view === "top"
-          ? Math.PI / 2
-          : 0;
+    if (view === "home")
+      c.copy(orientation(study.figure.angle, study.figure.view));
+    else if (view === "base") c.copy(restingSwan);
+    else
+      c.copy(
+        orientation(0, {
+          yaw: view === "side" ? Math.PI / 2 : 0,
+          pitch: view === "top" ? Math.PI / 2 : 0,
+        }),
+      );
     paint();
     return;
   }
@@ -359,34 +355,7 @@ function attachOrbit() {
     "canvas[data-len]",
   )) {
     const n = Number(c.dataset.len);
-    if (!cameras.has(n))
-      cameras.set(n, initialCamera(figs.find((f) => f.length === n)?.view));
-    const camera = cameras.get(n)!;
-    let drag: { x: number; y: number } | null = null;
-    c.onpointerdown = (e) => {
-      drag = { x: e.clientX, y: e.clientY };
-      c.setPointerCapture(e.pointerId);
-    };
-    c.onpointermove = (e) => {
-      if (!drag) return;
-      camera.yaw += (e.clientX - drag.x) * 0.012;
-      camera.pitch = Math.max(
-        -1.3,
-        Math.min(1.3, camera.pitch + (e.clientY - drag.y) * 0.009),
-      );
-      drag = { x: e.clientX, y: e.clientY };
-      paint();
-    };
-    c.onpointerup = c.onpointercancel = () => {
-      drag = null;
-    };
-    c.onkeydown = (e) => {
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-        e.preventDefault();
-        camera.yaw += e.key === "ArrowRight" ? 0.16 : -0.16;
-        paint();
-      }
-    };
+    bindOrbit(c, cameras.get(n)!, paint);
   }
 }
 new ResizeObserver(() => {

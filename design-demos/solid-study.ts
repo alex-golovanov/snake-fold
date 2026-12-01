@@ -160,7 +160,11 @@ export function studyPanel(study: Study) {
   return (
     '<h3>Reference views</h3><div class="view-cards">' +
     cards +
-    '</div><button class="btn" data-view="home">Reset view</button><div class="study-subjects">' +
+    '</div><button class="btn" data-view="home">Reset view</button>' +
+    (study.key === "swan"
+      ? ' <button class="btn" data-view="base">Rest on base</button>'
+      : "") +
+    '<div class="study-subjects">' +
     links +
     "</div>" +
     (study.key === "ball"

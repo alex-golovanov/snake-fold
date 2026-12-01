@@ -1,10 +1,6 @@
-import { Vector3 } from "three";
+import { Box3, type Quaternion, Vector3 } from "three";
 import { type Pose, vertices } from "../src/mechanism";
 
-import { frontView, type View, viewMatrix } from "../src/projection";
-
-export type Camera = View;
-export const initialCamera = (view: View = frontView): Camera => ({ ...view });
 const faces = [
   [0, 2, 1],
   [3, 4, 5],
@@ -21,8 +17,7 @@ type Surface = {
 export function drawSnake(
   canvas: HTMLCanvasElement,
   poses: Pose[],
-  roll: number,
-  camera: Camera,
+  camera: Quaternion,
   active = 0,
 ) {
   const ctx = canvas.getContext("2d");
@@ -40,21 +35,24 @@ export function drawSnake(
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  const rotation = viewMatrix(roll, camera);
-  const project = (v: Vector3) => v.applyMatrix4(rotation);
+  const wedges = poses.map(vertices);
+  const points = wedges.flat();
+  const pivot = new Box3().setFromPoints(points).getCenter(new Vector3());
+  const radius = Math.sqrt(
+    points.reduce((max, p) => Math.max(max, p.distanceToSquared(pivot)), 0),
+  );
+  const scale = (0.44 * Math.min(w, h)) / (radius || 1);
   const surfaces: Surface[] = [];
   let x0 = Infinity,
     x1 = -Infinity,
-    y0 = Infinity,
-    y1 = -Infinity;
+    y0 = Infinity;
   const light = new Vector3(-0.32, 0.68, 0.78).normalize();
   for (let i = 0; i < poses.length; i++) {
-    const points = vertices(poses[i]).map(project);
+    const points = wedges[i].map((p) => p.sub(pivot).applyQuaternion(camera));
     for (const v of points) {
       x0 = Math.min(x0, v.x);
       x1 = Math.max(x1, v.x);
       y0 = Math.min(y0, v.y);
-      y1 = Math.max(y1, v.y);
     }
     for (const ids of faces) {
       const ps = ids.map((id) => points[id]);
@@ -72,17 +70,11 @@ export function drawSnake(
       });
     }
   }
-  const scale = Math.min(
-      (w * 0.85) / (x1 - x0 || 1),
-      (h * 0.78) / (y1 - y0 || 1),
-    ),
-    mx = (x1 + x0) / 2,
-    my = (y1 + y0) / 2;
-  const sx = (x: number) => w / 2 + (x - mx) * scale,
-    sv = (y: number) => h * 0.5 - (y - my) * scale;
+  const sx = (x: number) => w / 2 + x * scale;
+  const sv = (y: number) => h / 2 - y * scale;
   const castY = sv(y0) + Math.max(3, scale * 0.15);
   ctx.save();
-  ctx.translate(w / 2, castY);
+  ctx.translate(sx((x0 + x1) / 2), castY);
   ctx.scale(Math.max(10, (x1 - x0) * scale * 0.5), Math.max(2, scale * 0.14));
   const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
   shadow.addColorStop(0, "#080d1355");

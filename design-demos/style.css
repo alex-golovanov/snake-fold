@@ -183,7 +183,7 @@ h3 {
   min-height: 120px;
   display: block;
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: none;
 }
 .stage canvas:active {
   cursor: grabbing;
