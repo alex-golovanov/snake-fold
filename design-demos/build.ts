@@ -8,6 +8,15 @@ await mkdir(dist, { recursive: true });
 const result = await Bun.build({
   entrypoints: [join(dir, "player.ts")],
   target: "browser",
+  define: {
+    REFERENCE_PHOTO: JSON.stringify(
+      await Bun.file(join(dir, "assets", "reef2027.jpg"))
+        .image()
+        .resize(360)
+        .webp({ quality: 90 })
+        .dataurl(),
+    ),
+  },
   minify: true,
 });
 if (!result.success) throw Error(result.logs.join("\n"));
@@ -73,7 +82,7 @@ function page(title: string, mode: string, body: string, script: string) {
     body +
     '</main><script type="module">' +
     script.replaceAll("</script", "<\\/script") +
-    '</script><script>if(preview==="dark")document.querySelectorAll("a[href$=\'.html\']").forEach(a=>a.search="?preview=dark")</script></body></html>'
+    '</script><script>for(const a of document.querySelectorAll("header a[href$=\'.html\']")){const params=new URLSearchParams(location.search);const href=new URL(a.href);if(params.get("subject")==="swan")href.searchParams.set("subject","swan");if(preview==="dark")href.searchParams.set("preview","dark");a.href=href;}if(preview==="dark")document.querySelectorAll("main a[href$=\'.html\']").forEach(a=>a.search="?preview=dark")</script></body></html>'
   );
 }
 for (const [id, title] of names)

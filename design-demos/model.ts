@@ -1,8 +1,10 @@
 import { Vector3 } from "three";
 import { type Pose, vertices } from "../src/mechanism";
 
-export type Camera = { yaw: number; pitch: number };
-export const initialCamera = (): Camera => ({ yaw: -0.34, pitch: 0.22 });
+import { frontView, type View, viewMatrix } from "../src/projection";
+
+export type Camera = View;
+export const initialCamera = (view: View = frontView): Camera => ({ ...view });
 const faces = [
   [0, 2, 1],
   [3, 4, 5],
@@ -38,18 +40,8 @@ export function drawSnake(
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  const c = Math.cos(roll),
-    s = Math.sin(roll),
-    cy = Math.cos(camera.yaw),
-    sy = Math.sin(camera.yaw),
-    cp = Math.cos(camera.pitch),
-    sp = Math.sin(camera.pitch);
-  const project = (v: Vector3) => {
-    const x = v.x * c - v.y * s,
-      y = v.x * s + v.y * c,
-      z = -x * sy + v.z * cy;
-    return new Vector3(x * cy + v.z * sy, y * cp - z * sp, y * sp + z * cp);
-  };
+  const rotation = viewMatrix(roll, camera);
+  const project = (v: Vector3) => v.applyMatrix4(rotation);
   const surfaces: Surface[] = [];
   let x0 = Infinity,
     x1 = -Infinity,

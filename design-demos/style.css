@@ -241,6 +241,23 @@ h3 {
   height: 85%;
   aspect-ratio: 1;
 }
+.photo-pair {
+  grid-template-columns: 1fr 1fr;
+  height: 145px;
+}
+.photo-pair a, .photo-pair img {
+  display:block;
+  width:100%;
+  height:100%;
+  min-height:0;
+  object-fit:contain;
+}
+.photo-pair canvas {
+  width:100%;
+  max-height:100%;
+  height:auto;
+}
+.side .small a {color:inherit;}
 .stats {
   display: flex;
   gap: 24px;
@@ -461,6 +478,7 @@ button:disabled {
     grid-row: span 2;
     height: 90px;
   }
+  .side .photo-pair {grid-column:1/-1; height:125px;}
   .side h3 {
     grid-column: 1 / -1;
   }

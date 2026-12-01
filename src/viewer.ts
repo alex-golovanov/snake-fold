@@ -17,6 +17,8 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { axis, hinge, type Pose, vertices } from "./mechanism";
 
+import { frontView, type View, viewMatrix } from "./projection";
+
 export class Viewer {
   private scene = new Scene();
   private camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
@@ -26,6 +28,7 @@ export class Viewer {
   private fitSize = 10;
   private poses: Pose[] = [];
   private angle = 0;
+  private view: View = frontView;
   private obs: ResizeObserver;
   private layout = new Matrix4();
   private materials = [0x345aed, 0xcae5ef, 0xfc743b].map(
@@ -70,9 +73,16 @@ export class Viewer {
     this.obs = new ResizeObserver(() => this.resize());
     this.obs.observe(canvas);
   }
-  show(poses: Pose[], angle: number, active = 0, frame = false) {
+  show(
+    poses: Pose[],
+    angle: number,
+    active = 0,
+    frame = false,
+    view: View = frontView,
+  ) {
     this.poses = poses;
     this.angle = angle;
+    this.view = view;
     if (this.body.children.length !== poses.length) {
       this.body.clear();
       for (const _p of poses)
@@ -87,7 +97,7 @@ export class Viewer {
       mesh.matrixWorldNeedsUpdate = true;
       mesh.material = this.materials[active === i + 1 ? 2 : i % 2];
     });
-    if (frame) this.fit();
+    if (frame) this.fit(true);
     else this.draw();
   }
   // Following the center and framing the entire tail prevents intermediate
@@ -103,11 +113,13 @@ export class Viewer {
   }
   fit(front = false) {
     if (!this.poses.length) return;
-    const c = Math.cos(this.angle),
-      s = Math.sin(this.angle);
-    const right = new Vector3(c, -s, 0),
-      up = new Vector3(s, c, 0),
-      normal = new Vector3(0, 0, 1);
+    const inverse = viewMatrix(
+      this.angle,
+      front ? this.view : frontView,
+    ).transpose();
+    const right = new Vector3(1, 0, 0).applyMatrix4(inverse);
+    const up = new Vector3(0, 1, 0).applyMatrix4(inverse);
+    const normal = new Vector3(0, 0, 1).applyMatrix4(inverse);
     const box = new Box3().setFromPoints(this.poses.flatMap(vertices)),
       target = box.getCenter(new Vector3());
     this.controls.target.copy(target);

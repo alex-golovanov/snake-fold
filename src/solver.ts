@@ -1,12 +1,16 @@
-import { validateMoves } from "./collision";
+import { blockedPair, validateMoves } from "./collision";
 import { iou, type Mask, SIZE } from "./mask";
-import type { Move } from "./mechanism";
-import { silhouette } from "./projection";
+import { chain, LENGTHS, type Move } from "./mechanism";
+import { silhouette, type View } from "./projection";
 import { refine } from "./refine";
+import { fitSpatial } from "./spatial-fit";
+import { planUnfold } from "./unfold";
+
 export type Figure = {
   length: number;
   moves: Move[];
   angle: number;
+  view?: View;
   score: number;
 };
 type Tile = {
@@ -66,7 +70,10 @@ function candidates(
   const c = Math.cos(roll),
     s = Math.sin(roll),
     field = distanceField(mask);
-  const scale = Math.sqrt((mask.reduce((a, b) => a + b, 0) * 2) / n) * zoom;
+  const scale = Math.max(
+    1.5,
+    Math.sqrt((mask.reduce((a, b) => a + b, 0) * 2) / n) * zoom,
+  );
   const landmarks: { x: number; y: number }[] = [];
   for (let row = 2; row < SIZE; row += 5)
     for (let col = 2; col < SIZE; col += 5)
@@ -216,9 +223,7 @@ export function route(turns: number[], length: number): Move[] | null {
   return null;
 }
 
-import { blockedPair } from "./collision";
-import { chain } from "./mechanism";
-export function search(mask: Mask, length: number): Figure {
+function planarSearch(mask: Mask, length: number): Figure {
   let best: Figure = { length, moves: [], angle: Math.PI / 4, score: 0 };
   const straight = Array<number>(length - 1).fill(0);
   for (let r = 0; r < 8; r++) {
@@ -273,6 +278,45 @@ export function search(mask: Mask, length: number): Figure {
       return { length, moves, angle: candidate.angle, score: candidate.score };
   }
   return best;
+}
+// Keep the planar solution as a baseline. More degrees of freedom can also
+// produce unbuildable poses, so compare only complete, playable routes.
+export function search(mask: Mask, length: number): Figure {
+  if (!LENGTHS.some((n) => n === length))
+    throw Error("Unsupported snake length.");
+  if (mask.length !== SIZE * SIZE || !mask.includes(1))
+    throw Error("Expected a nonempty normalized silhouette.");
+  const baseline = planarSearch(mask, length);
+  const finalists = fitSpatial(mask, length);
+  const attempted = new Set<string>();
+  for (const candidate of finalists) {
+    const key = candidate.turns.join(",");
+    if (attempted.has(key)) continue;
+    if (attempted.size >= 32) break;
+    attempted.add(key);
+    const moves =
+      route(candidate.turns, length) ?? planUnfold(candidate.turns, 2 * length);
+    if (!moves) continue;
+    // Replay forward using the same continuous clearance checks as imports.
+    // Mathematically equivalent signed turns can land on opposite sides of a
+    // pixel boundary, so report the score of the actual playback sequence.
+    let turns: number[];
+    try {
+      turns = validateMoves(length, moves);
+    } catch {
+      continue;
+    }
+    const score = iou(mask, silhouette(turns, candidate.angle, candidate.view));
+    if (score > baseline.score)
+      return {
+        length,
+        moves,
+        angle: candidate.angle,
+        view: candidate.view,
+        score,
+      };
+  }
+  return baseline;
 }
 export function importRecipe(json: string, mask: Mask): Figure {
   const obj = JSON.parse(json);

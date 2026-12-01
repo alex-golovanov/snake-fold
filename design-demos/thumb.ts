@@ -1,8 +1,11 @@
 import { Vector3 } from "three";
 import { poseAt, vertices } from "../src/mechanism";
-import data from "./assets/swan.json";
+import { viewMatrix } from "../src/projection";
+import type { Figure } from "../src/solver";
+import data from "./assets/seahorse.json";
 export function thumb(fraction: number) {
-  const f = data.figures[1],
+  const f: Figure = data.figures[1],
+    rotation = viewMatrix(f.angle, f.view),
     faces = [
       [0, 2, 1],
       [3, 4, 5],
@@ -12,12 +15,7 @@ export function thumb(fraction: number) {
     ];
   const polys: { p: Vector3[]; depth: number; color: string }[] = [];
   const all = poseAt(f.length, f.moves, f.moves.length * fraction).map((p) =>
-    vertices(p).map((v) =>
-      v
-        .applyAxisAngle(new Vector3(0, 0, 1), f.angle)
-        .applyAxisAngle(new Vector3(0, 1, 0), -0.35)
-        .applyAxisAngle(new Vector3(1, 0, 0), 0.24),
-    ),
+    vertices(p).map((v) => v.applyMatrix4(rotation)),
   );
   all.forEach((ps, i) => {
     for (const ids of faces) {

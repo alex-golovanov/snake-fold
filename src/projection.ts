@@ -1,10 +1,24 @@
+import { Euler, Matrix4 } from "three";
 import { type Mask, SIZE } from "./mask";
 import { chain, type Pose, vertices } from "./mechanism";
-export function outline(poses: Pose[], angle: number): Mask {
-  const c = Math.cos(angle),
-    s = Math.sin(angle);
+
+export type View = { yaw: number; pitch: number };
+export const frontView: Readonly<View> = { yaw: 0, pitch: 0 };
+
+// Rotate first in the image plane, then around the vertical and horizontal
+// screen axes. Use the same transform for matching and for initial playback.
+export function viewMatrix(roll: number, view: View = frontView) {
+  return new Matrix4().makeRotationFromEuler(
+    new Euler(view.pitch, view.yaw, roll, "XYZ"),
+  );
+}
+export function outline(poses: Pose[], angle: number, view?: View): Mask {
+  const matrix = viewMatrix(angle, view);
   const patches = poses.map((p) =>
-    vertices(p).map((v) => ({ x: c * v.x - s * v.y, y: -(s * v.x + c * v.y) })),
+    vertices(p).map((vertex) => {
+      const v = vertex.applyMatrix4(matrix);
+      return { x: v.x, y: -v.y };
+    }),
   );
   const pts = patches.flat(),
     xs = pts.map((p) => p.x),
@@ -59,5 +73,5 @@ export function outline(poses: Pose[], angle: number): Mask {
   }
   return mask;
 }
-export const silhouette = (turns: number[], angle: number) =>
-  outline(chain(turns), angle);
+export const silhouette = (turns: number[], angle: number, view?: View) =>
+  outline(chain(turns), angle, view);

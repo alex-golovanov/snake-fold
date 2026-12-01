@@ -1,11 +1,31 @@
 import { poseAt } from "../src/mechanism";
 import { stepInstruction } from "../src/playback";
-import data from "./assets/swan.json";
+import type { Figure } from "../src/solver";
+import swan from "./assets/swan.json";
+import seahorse from "./assets/seahorse.json";
+declare const REFERENCE_PHOTO: string;
 import { drawSnake, initialCamera } from "./model";
 
 const main = document.querySelector("main")!;
 const mode = document.body.dataset.direction!;
-const figs = data.figures;
+const showSwan = new URL(location.href).searchParams.get("subject") === "swan";
+const data = showSwan ? swan : seahorse;
+const subject = showSwan ? "Swan" : "Seahorse";
+const figs: Figure[] = data.figures;
+const creditUrl = "https://commons.wikimedia.org/wiki/File:Hippocampus.jpg";
+function referencePanel() {
+  const mask =
+    '<canvas data-target aria-label="' +
+    subject +
+    ' target silhouette"></canvas>';
+  if (showSwan)
+    return (
+      '<h3>Reference silhouette</h3><div class="reference">' +
+      mask +
+      '</div><div><strong>Swan</strong><p class="small">Side view</p></div>'
+    );
+  return `<h3>Reference photograph</h3><div class="reference photo-pair"><a href="${creditUrl}" target="_blank" rel="noreferrer"><img src="${REFERENCE_PHOTO}" alt="Golden seahorse with a long snout and curled tail in the Gulf of Aqaba"></a>${mask}</div><div><strong>Seahorse</strong><p class="small"><a href="${creditUrl}" target="_blank" rel="noreferrer">Mohammed Al Momany · NOAA collection</a></p></div>`;
+}
 let fig = figs.find((f) => f.length === 24)!;
 let step =
   mode === "guide" ? Math.max(1, fig.moves.length - 1) : fig.moves.length;
@@ -71,7 +91,7 @@ function paint() {
       canvas,
       poseAt(n, f.moves, mark),
       f.angle,
-      cameras.get(n) ?? initialCamera(),
+      cameras.get(n) ?? initialCamera(f.view),
       active,
     );
   }
@@ -96,7 +116,7 @@ function details() {
           : stepInstruction(m);
   if (byId("guide-count"))
     byId("guide-count")!.textContent =
-      `Swan · Fold ${step} of ${fig.moves.length}`;
+      `${subject} · Fold ${step} of ${fig.moves.length}`;
   if (byId("guide-title")) {
     byId("guide-title")!.innerHTML =
       step === 0
@@ -141,8 +161,10 @@ function render() {
   if (mode === "studio") {
     main.innerHTML =
       '<div class="top"><div><h1>Fold studio</h1><p class="sub">Match a reference silhouette, then learn the folds.</p></div></div><div class="work">' +
-      stage(fig.length, "Swan · " + fig.length + " wedges") +
-      '<aside class="side"><h3>Reference silhouette</h3><div class="reference"><canvas data-target aria-label="Swan target silhouette"></canvas></div><div><strong>Swan</strong><p class="small">Side view</p></div><div class="size-control"><label class="small">Snake length in wedges</label>' +
+      stage(fig.length, subject + " · " + fig.length + " wedges") +
+      '<aside class="side">' +
+      referencePanel() +
+      '<div class="size-control"><label class="small">Snake length in wedges</label>' +
       sizes() +
       '</div><div class="stats"><div><b>' +
       Math.round(fig.score * 100) +
@@ -172,7 +194,11 @@ function render() {
       "</div>";
   } else {
     main.innerHTML =
-      '<div class="top"><div><h1 class="comparison-title">One swan, two lengths.</h1><p class="sub">Compare the best outline each search found. Select a figure to replay its folds.</p></div><div class="target-line"><canvas data-target aria-label="Reference outline"></canvas><span class="small">Reference<br><strong>Swan</strong></span></div></div><div class="compare">' +
+      '<div class="top"><div><h1 class="comparison-title">One ' +
+      subject.toLowerCase() +
+      ', two lengths.</h1><p class="sub">Compare the best outline each search found. Select a figure to replay its folds.</p></div><div class="target-line"><canvas data-target aria-label="Reference outline"></canvas><span class="small">Reference<br><strong>' +
+      subject +
+      '</strong></span></div></div><div class="compare">' +
       [24, 48]
         .map((n) => {
           const f = figs.find((x) => x.length === n)!;
@@ -290,7 +316,8 @@ function attachOrbit() {
     "canvas[data-len]",
   )) {
     const n = Number(c.dataset.len);
-    if (!cameras.has(n)) cameras.set(n, initialCamera());
+    if (!cameras.has(n))
+      cameras.set(n, initialCamera(figs.find((f) => f.length === n)?.view));
     const camera = cameras.get(n)!;
     let drag: { x: number; y: number } | null = null;
     c.onpointerdown = (e) => {
