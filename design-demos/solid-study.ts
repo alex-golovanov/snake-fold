@@ -73,7 +73,7 @@ const tri = [
   "0,0 1,0 .5,.5",
   "0,0 0,1 .5,.5",
 ];
-function miniature(rows: string[], span: number) {
+function miniature(view: keyof Views, rows: string[], span: number) {
   const width = rows[0].length,
     height = rows.length;
   const patches = rows
@@ -101,7 +101,9 @@ function miniature(rows: string[], span: number) {
     '<svg aria-hidden="true" viewBox="' +
     [(width - span) / 2, (height - span) / 2, span, span].join(" ") +
     '" fill="currentColor">' +
-    patches +
+    // The target grid stores +Z upward. Looking down from +Y with +X right
+    // puts +Z at the bottom of the screen.
+    (view === "top" ? `<g transform="translate(0 ${height}) scale(1 -1)">${patches}</g>` : patches) +
     "</svg>"
   );
 }
@@ -132,6 +134,7 @@ export function studyPanel(study: Study) {
         key +
         ' view">' +
         miniature(
+          key,
           study.target.views[key],
           Math.max(...study.target.dimensions) + 1,
         ) +

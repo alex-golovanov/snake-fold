@@ -311,7 +311,7 @@ main.addEventListener("click", (event) => {
       view === "home"
         ? study.figure.view.pitch
         : view === "top"
-          ? -Math.PI / 2
+          ? Math.PI / 2
           : 0;
     paint();
     return;
