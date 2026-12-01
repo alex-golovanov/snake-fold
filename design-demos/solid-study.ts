@@ -1,7 +1,8 @@
 import ball from "../examples/multiview/ball.json";
 import duck from "../examples/multiview/duck.json";
 import ring from "../examples/multiview/ring.json";
-import swan from "../examples/multiview/swan.json";
+import longSwan from "../examples/multiview/swan-long.json";
+import raisedSwan from "../examples/multiview/swan-raised.json";
 import {
   registrationMatrix,
   type SolidTarget,
@@ -28,7 +29,7 @@ const subjects = {
   },
   swan: {
     name: "Swan",
-    target: swan,
+    target: raisedSwan,
     length: 24,
     angle: 3.962,
     yaw: 0.515,
@@ -44,8 +45,16 @@ const subjects = {
   },
 };
 export function openStudy(id: string | null) {
-  const key = id === "swan" || id === "ring" || id === "ball" ? id : "duck";
-  const { name, target, length, angle, yaw, pitch } = subjects[key];
+  const longNeck = id === "swan-long";
+  const key = longNeck
+    ? "swan"
+    : id === "swan" || id === "ring" || id === "ball"
+      ? id
+      : "duck";
+  const subject = subjects[key];
+  const { length, angle, yaw, pitch } = subject;
+  const name = longNeck ? "Long-necked swan" : subject.name;
+  const target = longNeck ? longSwan : subject.target;
   // No example includes moves. Camera presets only orient the finished display.
   const result = solveViews(target as SolidTarget, length);
   if (result.status !== "solved")
@@ -53,6 +62,7 @@ export function openStudy(id: string | null) {
   const { moves, registration, scores } = result.solution;
   return {
     key,
+    longNeck,
     name,
     target,
     scores,
@@ -103,21 +113,25 @@ function miniature(view: keyof Views, rows: string[], span: number) {
     '" fill="currentColor">' +
     // The target grid stores +Z upward. Looking down from +Y with +X right
     // puts +Z at the bottom of the screen.
-    (view === "top" ? `<g transform="translate(0 ${height}) scale(1 -1)">${patches}</g>` : patches) +
+    (view === "top"
+      ? `<g transform="translate(0 ${height}) scale(1 -1)">${patches}</g>`
+      : patches) +
     "</svg>"
   );
 }
 export function studyPanel(study: Study) {
+  function figureHref(id: string) {
+    const url = new URL(location.href);
+    url.searchParams.set("figure", id);
+    return url.pathname + url.search;
+  }
   const links = Object.entries(subjects)
     .map(([id, s]) => {
-      const url = new URL(location.href);
-      url.searchParams.set("figure", id);
       return (
         '<a class="btn" ' +
         (id === study.key ? 'aria-current="true"' : "") +
         ' href="' +
-        url.pathname +
-        url.search +
+        figureHref(id) +
         '">' +
         s.name +
         "</a>"
@@ -153,6 +167,10 @@ export function studyPanel(study: Study) {
       ? '<p class="small">Six square faces and twelve beveled edges around an empty center. The search fits the full solid.</p>'
       : study.key === "ring"
         ? '<p class="small">Target defined by two concentric diamonds and a fixed thickness.</p>'
-        : '<p class="small">Reference geometry from a documented 24-wedge fold. <a href="https://thomas-wolter.de/rubik_manuals_en.html" target="_blank" rel="noreferrer">Folding manual catalog</a></p>')
+        : study.key === "swan"
+          ? study.longNeck
+            ? `<p class="small">The neck rises straight from the breast to a short bill. <a href="${figureHref("swan")}">View the single-wedge variation</a></p>`
+            : `<p class="small">One wedge moves from beneath the body to the bill. <a href="${figureHref("swan-long")}">Try the longer neck</a></p>`
+          : '<p class="small">Reference geometry from a documented 24-wedge fold. <a href="https://thomas-wolter.de/rubik_manuals_en.html" target="_blank" rel="noreferrer">Folding manual catalog</a></p>')
   );
 }
