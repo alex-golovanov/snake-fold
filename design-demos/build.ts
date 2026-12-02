@@ -43,7 +43,7 @@ for (const [file, family, licenseFile, stretch] of [
   const license = await Bun.file(join(dir, "assets", licenseFile)).text();
   css += `/* ${license.replaceAll("*/", "")} */\n@font-face{font-family:"${family}";font-weight:100 1000;${stretch}font-display:swap;src:url(data:font/woff2;base64,${Buffer.from(bytes).toString("base64")}) format("woff2")}\n`;
 }
-for (const file of ["style.css", "layouts.css"])
+for (const file of ["style.css", "layouts.css", "fullscreen.css"])
   css += await Bun.file(join(dir, file)).text();
 const navigation = [
   ["studio", "Fold studio"],

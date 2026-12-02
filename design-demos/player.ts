@@ -4,6 +4,7 @@ import { stepInstruction } from "../src/playback";
 import type { Figure } from "../src/solver";
 import seahorse from "./assets/seahorse.json";
 import swan from "./assets/swan.json";
+import { enableFoldingScreen } from "./fullscreen";
 
 declare const REFERENCE_PHOTO: string;
 
@@ -90,7 +91,10 @@ function referencePanel() {
     );
   return `<h3>Reference photograph</h3><div class="reference photo-pair"><a href="${creditUrl}" target="_blank" rel="noreferrer"><img src="${REFERENCE_PHOTO}" alt="Golden seahorse with a long snout and curled tail in the Gulf of Aqaba"></a>${mask}</div><div><strong>Seahorse</strong><p class="small"><a href="${creditUrl}" target="_blank" rel="noreferrer">Mohammed Al Momany · NOAA collection</a></p></div>`;
 }
-let fig = figs.find((f) => f.length === 24) ?? figs[0];
+let fig =
+  figs.find((f) => f.length === Number(params.get("wedges"))) ??
+  figs.find((f) => f.length === 24) ??
+  figs[0];
 let step =
   mode === "guide"
     ? preset
@@ -99,7 +103,11 @@ let step =
     : fig.moves.length;
 let t = step;
 let inspecting = mode === "guide";
-if (layout && params.get("panel") !== "library" && params.has("step")) {
+if (
+  mode !== "lengths" &&
+  params.get("panel") !== "library" &&
+  params.has("step")
+) {
   const initial = Number(params.get("step"));
   if (
     Number.isInteger(initial) &&
@@ -131,6 +139,12 @@ function target(canvas: HTMLCanvasElement) {
 }
 function controls() {
   return '<div class="transport"><button class="btn" data-act="prev" aria-label="Previous fold">← Prev</button><button class="btn primary" data-act="play">Play folds</button><button class="btn" data-act="next" aria-label="Next fold">Next →</button></div>';
+}
+function currentFoldPage() {
+  const url = new URL(location.href);
+  if (inspecting) url.searchParams.set("step", String(step));
+  if (!preset) url.searchParams.set("wedges", String(fig.length));
+  return url;
 }
 function stage(n: number, caption: string) {
   return (
@@ -237,6 +251,10 @@ function paint() {
     target(c);
 }
 function details() {
+  const standalone = main.querySelector<HTMLAnchorElement>(
+    ".fold-screen-bar a:not([hidden])",
+  );
+  if (standalone) standalone.href = currentFoldPage().href;
   const base = main.querySelector<HTMLButtonElement>('[data-view="base"]');
   if (base) base.disabled = step !== fig.moves.length;
   const m = fig.moves[Math.max(0, step - 1)];
@@ -479,6 +497,9 @@ function render() {
         .join("") +
       "</div>" +
       bar;
+  }
+  if (mode === "studio" || mode === "guide") {
+    enableFoldingScreen(main, subject, paint, currentFoldPage);
   }
   details();
   paint();

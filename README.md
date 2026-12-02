@@ -12,6 +12,8 @@ Browse 260 patterns by name, creator, difficulty or subject. Try the Duck for an
 2. Select **Start folding** and straighten your snake. Count wedges from the end you hold. **Next fold** shows the joint, angle and direction, looking from the moving tail toward the held wedge.
 3. Open **Fold sequence** to jump to a particular bend. Copy the address to share the figure at that step.
 
+On an iPad, tap **Full screen** to keep the figure, current instruction and playback controls together. Rotate the iPad as you fold. **Exit full screen** returns to the same fold and viewing angle.
+
 The simulator checks whether wedges clear each other throughout a turn. Some patterns use a checked alternative order to reach the published pose. The player flags turns it could not verify and identifies incomplete source instructions. [How to read the notation](examples/presets.md)
 
 ## Run locally
@@ -35,6 +37,8 @@ Open [the local studio](http://127.0.0.1:4387/). The first build fetches a pinne
   src="/experiments/snake-fold/studio.html?preset=cobra&amp;step=0"
   width="100%"
   height="760"
+  allow="fullscreen"
+  allowfullscreen
   loading="lazy"
 ></iframe>
 ```
