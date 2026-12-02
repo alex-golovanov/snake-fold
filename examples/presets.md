@@ -1,0 +1,16 @@
+# The fold catalog
+
+The studio reads all 260 standard 24-wedge entries from David Oranchak’s archive of Thomas Wolter’s collection. Each figure links to its entry in the pinned source. The build downloads that JSON as data, verifies the content hash and caches it under `.local/catalog/`. It generates the playable catalog locally. The browser renders the thumbnails from the same wedge geometry as the player. [Source catalog](https://github.com/doranchak/rubiks-snake/blob/94754b46f89e51889026924c1a3a0c79f6dd7d00/data/figures.json) · [Original credits](https://github.com/doranchak/rubiks-snake#credits)
+
+The first ten shapes include Ryan A.’s Cobra and Lee F.’s Heart. The original book and fan collections do not specify difficulty. The filters preserve the 85 Easy and 73 Hard entries, mark the other 102 Unrated, and add our editorial subject tags. Catalog position distinguishes similarly named patterns. The archive has no listed license for redistribution of its collection or photography. A public release of the complete bundled database still needs its reuse terms confirmed.
+
+## Reading a move
+
+The catalog identifies each joint by its neighboring base wedge. The 12 base wedges are physical wedges 1, 3, 5 and so on. In `2L3`, base wedge 2 is physical wedge 3, L selects the joint before it, and 3 is the joint’s absolute setting. The player labels that hinge **joint 2**, highlights the held wedge and marks the axis on the model. Directions are given looking from the moving tail toward the held wedge.
+
+The source notation remains visible for each figure. The player uses its published order where the simulator can certify clearance. For other entries it tries a route to the same final settings and verifies each swept motion. A few checked routes temporarily move a joint to make room. When clearance is unverified, the studio labels the published route. It flags the intersecting pose separately. Snowflake and Ryan A.’s Rattlesnake each end in an incomplete `12R` token. Spiral staircase also contains `1L3`, an address before the first physical joint. The guides identify and skip the affected instructions.
+
+## Further references
+
+- Øistein Holen’s gallery also contains 48- and 72-wedge patterns with a joint-by-joint digit notation. [Pattern gallery](https://www.oisteinholen.no/rubik/snake.html)
+- Winning Moves’ original solution booklet illustrates basic and advanced figures and explains the physical turns. [Solution booklet](https://www.winning-moves.com/images/Rubiks_snake.pdf)

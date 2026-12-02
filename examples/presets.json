@@ -1,0 +1,60 @@
+[
+  {
+    "id": "cobra",
+    "entry": "fansfriends-000-cobra-by-ryan-a",
+    "name": "Cobra",
+    "camera": [4.36969, 2.0635, -0.13]
+  },
+  {
+    "id": "duck",
+    "entry": "manuals-015-duck",
+    "name": "Duck",
+    "camera": [0.7654, 0.3727, 0.4127]
+  },
+  {
+    "id": "heart",
+    "entry": "fansfriends-011-heart-lee-f",
+    "name": "Heart",
+    "camera": [3.14159, 3.16159, -0.06]
+  },
+  {
+    "id": "ball",
+    "entry": "manuals-011-ball",
+    "name": "Hollow ball"
+  },
+  {
+    "id": "rocket",
+    "entry": "manuals-031-rocket",
+    "name": "Rocket",
+    "camera": [4.71239, 1.5708, -0.7854]
+  },
+  {
+    "id": "giraffe",
+    "entry": "manuals-030-giraffe",
+    "name": "Giraffe"
+  },
+  {
+    "id": "speedboat",
+    "entry": "easy-001-speedboat",
+    "name": "Speedboat",
+    "camera": [0.8754, 0.7454, -0.9154]
+  },
+  {
+    "id": "propeller",
+    "entry": "manuals-013-propeller",
+    "name": "Propeller",
+    "camera": [0.9054, 0.3527, 0.9081]
+  },
+  {
+    "id": "turtle",
+    "entry": "manuals-014-turtle",
+    "name": "Turtle",
+    "camera": [0.7654, 3.12159, 0.9154]
+  },
+  {
+    "id": "hexagon",
+    "entry": "manuals-005-hexagon",
+    "name": "Hexagon",
+    "camera": [0, 0.7854, -0.7154]
+  }
+]

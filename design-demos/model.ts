@@ -1,5 +1,5 @@
 import { Box3, type Quaternion, Vector3 } from "three";
-import { type Pose, vertices } from "../src/mechanism";
+import { hinge, type Pose, vertices } from "../src/mechanism";
 
 const faces = [
   [0, 2, 1],
@@ -19,6 +19,7 @@ export function drawSnake(
   poses: Pose[],
   camera: Quaternion,
   active = 0,
+  markHinge = false,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -132,5 +133,24 @@ export function drawSnake(
       ctx.lineWidth = 0.65;
       ctx.stroke();
     }
+  }
+  if (markHinge && active > 0 && active < poses.length) {
+    const p = hinge(poses[active - 1])
+      .sub(pivot)
+      .applyQuaternion(camera);
+    const x = sx(p.x),
+      y = sv(p.y);
+    ctx.beginPath();
+    ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffae55";
+    ctx.fill();
+    ctx.strokeStyle = "#33231a";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.font = "600 12px system-ui";
+    ctx.lineWidth = 3;
+    ctx.strokeText(String(active), x + 8, y - 6);
+    ctx.fillStyle = "#ffe8cb";
+    ctx.fillText(String(active), x + 8, y - 6);
   }
 }

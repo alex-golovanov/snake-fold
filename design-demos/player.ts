@@ -1,3 +1,4 @@
+import { difficulty } from "../src/catalog";
 import { poseAt } from "../src/mechanism";
 import { stepInstruction } from "../src/playback";
 import type { Figure } from "../src/solver";
@@ -9,20 +10,37 @@ declare const REFERENCE_PHOTO: string;
 import { type Layer, meshComparison } from "./mesh-comparison";
 import { drawSnake } from "./model";
 import { bindOrbit, orientation, restingSwan } from "./orbit";
+import {
+  escapeText,
+  notationDetails,
+  paintThumbnails,
+  presetHref,
+  presetShelf,
+  selectedPreset,
+  showCatalog,
+  updateCatalog,
+} from "./presets";
 import { openStudy, studyPanel } from "./solid-study";
 
 const main = document.querySelector("main")!;
 const mode = document.body.dataset.direction!;
 const params = new URL(location.href).searchParams;
 const showSwan = params.get("subject") === "swan";
+const preset =
+  mode === "studio" || mode === "guide" ? selectedPreset(params) : undefined;
 const study =
+  !preset &&
   (mode === "studio" || mode === "guide") &&
   !["seahorse", "swan"].includes(params.get("subject") ?? "")
-    ? openStudy(params.get("figure"), params.get("wedges"))
+    ? openStudy(
+        params.get("figure") === "cobra-scan" ? "cobra" : params.get("figure"),
+        params.get("wedges"),
+      )
     : null;
 const data = showSwan ? swan : seahorse;
-const subject = study?.name ?? (showSwan ? "Swan" : "Seahorse");
-const figs: Figure[] = study ? [study.figure] : data.figures;
+const subject = preset?.name ?? study?.name ?? (showSwan ? "Swan" : "Seahorse");
+const studies: Figure[] = study ? [study.figure] : data.figures;
+const figs = preset ? [preset.figure] : studies;
 const creditUrl = "https://commons.wikimedia.org/wiki/File:Hippocampus.jpg";
 function referencePanel() {
   if (study) return studyPanel(study);
@@ -40,8 +58,13 @@ function referencePanel() {
 }
 let fig = figs.find((f) => f.length === 24) ?? figs[0];
 let step =
-  mode === "guide" ? Math.max(1, fig.moves.length - 1) : fig.moves.length;
+  mode === "guide"
+    ? preset
+      ? 0
+      : Math.max(1, fig.moves.length - 1)
+    : fig.moves.length;
 let t = step;
+let inspecting = mode === "guide";
 let frame = 0,
   playing = false,
   animating = false;
@@ -67,7 +90,7 @@ function controls() {
 function stage(n: number, caption: string) {
   return (
     '<div class="stage"><div class="cap"><span class="tag">' +
-    caption +
+    escapeText(caption) +
     "</span></div>" +
     (study?.fit && mode === "studio"
       ? '<div class="study-subjects mesh-layers" aria-label="Compare geometry"><button class="btn" data-layer="fold" aria-pressed="true">Fold</button><button class="btn" data-layer="mesh" aria-pressed="false">SAM mesh</button><button class="btn" data-layer="overlay" aria-pressed="false">Overlay</button></div>'
@@ -111,7 +134,9 @@ function paint() {
     const mark = n === fig.length ? t : f.moves.length;
     const active =
       n === fig.length && (mark !== f.moves.length || mode === "guide")
-        ? (f.moves[Math.max(0, Math.ceil(mark) - 1)]?.joint ?? 0)
+        ? mark > 0
+          ? (f.moves[Math.ceil(mark) - 1]?.joint ?? 0)
+          : 0
         : 0;
     const poses = poseAt(n, f.moves, mark);
     if (study?.fit && !graphicsUnavailable) {
@@ -155,7 +180,7 @@ function paint() {
         p.origin.applyMatrix4(study.rotation);
         for (const axis of [p.x, p.y, p.z]) axis.applyMatrix4(study.rotation);
       }
-    drawSnake(canvas, poses, cameras.get(n)!, active);
+    drawSnake(canvas, poses, cameras.get(n)!, active, Boolean(preset));
   }
   for (const c of main.querySelectorAll<HTMLCanvasElement>("[data-target]"))
     target(c);
@@ -175,10 +200,26 @@ function details() {
     byId("instruction")!.textContent =
       step === 0
         ? "Start with a straight snake. Count wedges from the held end."
-        : stepInstruction(m);
+        : preset && !inspecting
+          ? "Replay from straight or choose a bend below."
+          : stepInstruction(m);
+  const current = byId("move-code");
+  if (current)
+    current.textContent =
+      preset && step > 0 && inspecting
+        ? preset.codes[step - 1] +
+          " · Joint " +
+          m.joint +
+          " · " +
+          90 * Math.abs(m.clicks) +
+          "°"
+        : "";
+
   if (byId("guide-count"))
     byId("guide-count")!.textContent =
-      `${subject} · Fold ${step} of ${fig.moves.length}`;
+      step === 0
+        ? subject + " · " + fig.moves.length + " folds"
+        : `${subject} · Fold ${step} of ${fig.moves.length}`;
   if (byId("guide-title")) {
     byId("guide-title")!.innerHTML =
       step === 0
@@ -187,7 +228,14 @@ function details() {
     byId("guide-copy")!.textContent =
       step === 0
         ? "Count from the held end. Advance one fold to begin."
-        : stepInstruction(m).split(". ")[1] +
+        : (preset
+            ? "The joint is between wedges " +
+              m.joint +
+              " and " +
+              (m.joint + 1) +
+              ". "
+            : "") +
+          stepInstruction(m).split(". ")[1] +
           " Look down the joint from the moving tail toward the held wedge.";
   }
   for (const el of main.querySelectorAll<HTMLButtonElement>("[data-act]")) {
@@ -203,7 +251,7 @@ function details() {
           : "Play folds";
   }
   for (const b of main.querySelectorAll("[data-step]")) {
-    if (Number(b.getAttribute("data-step")) === step)
+    if ((!preset || inspecting) && Number(b.getAttribute("data-step")) === step)
       b.setAttribute("aria-current", "step");
     else b.removeAttribute("aria-current");
   }
@@ -211,7 +259,9 @@ function details() {
   if (scrub) scrub.value = String(step);
 }
 function render() {
-  const small = '<p class="note" id="instruction"></p>';
+  const small =
+    (preset ? '<span class="move-code" id="move-code"></span>' : "") +
+    '<p class="note" id="instruction"></p>';
   const bar =
     '<div class="player"><div><strong id="count"></strong>' +
     small +
@@ -220,7 +270,57 @@ function render() {
     '</div><input id="scrub" class="scrub" aria-label="Fold position" type="range" min="0" max="' +
     fig.moves.length +
     '">';
-  if (mode === "studio") {
+  if (mode === "studio" && preset) {
+    const sourceLabel = preset.credit
+      ? "Fold by " + preset.credit
+      : "Wolter collection";
+    const sequence =
+      '<div class="move-strip" role="group" aria-label="Jump to a bend">' +
+      preset.codes
+        .map(
+          (code, i) =>
+            '<button data-step="' +
+            (i + 1) +
+            '" aria-label="Bend ' +
+            (i + 1) +
+            ", " +
+            code +
+            ", joint " +
+            fig.moves[i].joint +
+            '">' +
+            code +
+            "</button>",
+        )
+        .join("") +
+      "</div>";
+    const level = difficulty(preset.collection);
+    main.innerHTML =
+      '<div class="top studio-title"><h1>Fold studio</h1></div><div class="preset-work"><section aria-label="Fold player">' +
+      '<div class="figure-heading"><div><h2>' +
+      escapeText(subject) +
+      "</h2><p>" +
+      fig.length +
+      " wedges · " +
+      fig.moves.length +
+      " bends</p></div><span>" +
+      escapeText(preset.tags.join(" · ")) +
+      (level === "Unrated" ? "" : " · " + level) +
+      "</span></div>" +
+      stage(fig.length, subject) +
+      bar +
+      sequence +
+      '<div class="preset-meta"><a class="btn" data-guide-link href="' +
+      escapeText(presetHref("guide.html", preset.id, location.search)) +
+      '">Open folding guide →</a><a href="' +
+      preset.source +
+      '" target="_blank" rel="noreferrer">' +
+      escapeText(sourceLabel) +
+      " ↗</a></div>" +
+      notationDetails(preset) +
+      "</section>" +
+      presetShelf() +
+      "</div>";
+  } else if (mode === "studio") {
     main.innerHTML =
       '<div class="top"><div><h1>Fold studio</h1><p class="sub">' +
       (study
@@ -236,7 +336,9 @@ function render() {
           sizes() +
           "</div>") +
       '<div class="stats"><div><b>' +
-      Math.round(fig.score * 100) +
+      Math.round(
+        (studies.find((f) => f.length === fig.length)?.score ?? 0) * 100,
+      ) +
       '%</b><span class="small">' +
       (study ? "Lowest view match" : "Outline overlap") +
       "</span></div><div><b>" +
@@ -245,7 +347,7 @@ function render() {
       bar;
   } else if (mode === "guide") {
     main.innerHTML =
-      '<div class="guide"><aside><div class="counter" id="guide-count"></div><h1 id="guide-title"></h1><p class="sub" id="guide-copy"></p>' +
+      '<div class="guide"><aside><div class="counter" id="guide-count"></div><h1 id="guide-title"></h1><span class="move-code" id="move-code"></span><p class="sub" id="guide-copy"></p>' +
       controls() +
       "</aside>" +
       stage(fig.length, "Held wedge in amber") +
@@ -257,12 +359,14 @@ function render() {
             (i + 1) +
             '"><b>Fold ' +
             (i + 1) +
-            "</b>Wedge " +
+            "</b>" +
+            (preset ? preset.codes[i] + " · Joint " : "Wedge ") +
             m.joint +
             "</button>",
         )
         .join("") +
       "</div>";
+    if (preset) main.insertAdjacentHTML("beforeend", notationDetails(preset));
   } else {
     main.innerHTML =
       '<div class="top"><div><h1 class="comparison-title">One ' +
@@ -272,7 +376,7 @@ function render() {
       '</strong></span></div></div><div class="compare">' +
       [24, 48]
         .map((n) => {
-          const f = figs.find((x) => x.length === n)!;
+          const f = studies.find((x) => x.length === n)!;
           return (
             '<article class="' +
             (fig === f ? "focused" : "") +
@@ -300,6 +404,7 @@ function render() {
   details();
   paint();
   attachOrbit();
+  if (preset) showCatalog(main, preset);
 }
 function stop() {
   cancelAnimationFrame(frame);
@@ -312,6 +417,7 @@ function foldLayer() {
     b.setAttribute("aria-pressed", String(b.dataset.layer === "fold"));
 }
 function toStep(next: number, autoplay = false) {
+  inspecting = true;
   foldLayer();
   stop();
   playing = autoplay;
@@ -350,6 +456,18 @@ function toStep(next: number, autoplay = false) {
 main.addEventListener("click", (event) => {
   const button = (event.target as Element).closest("button");
   if (!button) return;
+  if (
+    preset &&
+    (button.dataset.page || button.hasAttribute("data-clear-filters"))
+  ) {
+    updateCatalog(
+      main,
+      preset,
+      button.dataset.page ? "page" : "clear",
+      button.dataset.page ?? "",
+    );
+    return;
+  }
   if (button.dataset.layer && study?.fit) {
     stop();
     step = t = fig.moves.length;
@@ -410,7 +528,12 @@ main.addEventListener("click", (event) => {
 });
 main.addEventListener("input", (e) => {
   const input = e.target as HTMLInputElement;
+  if (preset && input.dataset.filter) {
+    updateCatalog(main, preset, input.dataset.filter, input.value);
+    return;
+  }
   if (input.id === "scrub") {
+    inspecting = true;
     foldLayer();
     stop();
     step = t = Number(input.value);
@@ -428,6 +551,7 @@ function attachOrbit() {
 }
 new ResizeObserver(() => {
   if (!animating) paint();
+  if (preset) paintThumbnails(main);
 }).observe(main);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paint);
 render();

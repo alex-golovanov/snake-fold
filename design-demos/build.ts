@@ -1,7 +1,9 @@
 import { copyFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { maskSvg, thumb } from "./thumb";
 
+import { catalogText, compileCatalog } from "../scripts/build-catalog";
+
+const catalog = compileCatalog(await catalogText());
 const dir = import.meta.dir,
   dist = join(dir, "build");
 await mkdir(dist, { recursive: true });
@@ -13,6 +15,7 @@ const result = await Bun.build({
   entrypoints: [join(dir, "player.ts")],
   target: "browser",
   define: {
+    FOLD_CATALOG: JSON.stringify(catalog),
     REFERENCE_PHOTO: JSON.stringify(
       await Bun.file(join(dir, "assets", "reef2027.jpg"))
         .image()
@@ -55,7 +58,6 @@ for (const [file, family, extra] of [
 const names = [
   ["studio", "Fold studio"],
   ["guide", "Fold guide"],
-  ["lengths", "Single-view archive"],
 ];
 const init = `const preview=new URL(location.href).searchParams.get("preview");if(preview==="dark")document.documentElement.dataset.theme="dark";else if(window.parent!==window){try{const host=parent.document.documentElement;const sync=()=>{if(["dark","light"].includes(host.dataset.theme))document.documentElement.dataset.theme=host.dataset.theme;else delete document.documentElement.dataset.theme;};sync();new MutationObserver(sync).observe(host,{attributes:true,attributeFilter:["data-theme"]});}catch{}}`;
 function page(title: string, mode: string, body: string, script: string) {
@@ -80,32 +82,22 @@ function page(title: string, mode: string, body: string, script: string) {
     title +
     ' · Snake Fold</title></head><body data-direction="' +
     mode +
-    '"><header><a class="brand" style="text-decoration:none" href="index.html"><i aria-hidden="true"></i>Snake Fold</a><nav aria-label="Design directions">' +
+    '"><header><a class="brand" style="text-decoration:none" href="index.html"><i aria-hidden="true"></i>Snake Fold</a><nav aria-label="Puzzle player">' +
     nav +
     "</nav></header><main>" +
     body +
     '</main><script type="module">' +
     script.replaceAll("</script", "<\\/script") +
-    '</script><script>for(const a of document.querySelectorAll("header a[href$=\'.html\']")){const params=new URLSearchParams(location.search);const href=new URL(a.href);if(["swan","seahorse"].includes(params.get("subject")))href.searchParams.set("subject",params.get("subject"));if(["duck","swan","swan-long","ring","ball","cobra"].includes(params.get("figure")))href.searchParams.set("figure",params.get("figure"));if(href.searchParams.get("figure")==="cobra"&&params.has("wedges"))href.searchParams.set("wedges",params.get("wedges"));if(preview==="dark")href.searchParams.set("preview","dark");a.href=href;}if(preview==="dark")document.querySelectorAll("main a[href$=\'.html\']").forEach(a=>a.search="?preview=dark")</script></body></html>'
+    '</script><script>for(const a of document.querySelectorAll("header a")){const q=new URLSearchParams(location.search),href=new URL(a.href);for(const key of ["preset","figure","subject","wedges","q","tag","difficulty","page"]){if(q.has(key))href.searchParams.set(key,q.get(key));}if(preview==="dark")href.searchParams.set("preview","dark");a.href=href;}</script></body></html>'
   );
 }
 for (const [id, title] of names)
   await Bun.write(join(dist, id + ".html"), page(title, id, "", js));
-let board = await Bun.file(join(dir, "board.html")).text();
-board = board
-  .replaceAll("{{shape}}", thumb(1))
-  .replaceAll("{{start}}", thumb(0))
-  .replaceAll("{{mid}}", thumb(0.6))
-  .replaceAll("{{mask}}", maskSvg);
-for (const [id] of names) {
-  const shot = Bun.file(join(dir, "screenshots", id + ".jpg"));
-  const img = (await shot.exists())
-    ? "data:image/jpeg;base64," +
-      Buffer.from(await shot.arrayBuffer()).toString("base64")
-    : "data:image/svg+xml;base64," + Buffer.from(thumb(1)).toString("base64");
-  board = board.replace("{{" + id + "}}", img);
-}
+await Bun.write(
+  join(dist, "lengths.html"),
+  page("Single-view archive", "lengths", "", js),
+);
 await Bun.write(
   join(dist, "index.html"),
-  page("Design directions", "index", board, ""),
+  page("Fold studio", "studio", "", js),
 );

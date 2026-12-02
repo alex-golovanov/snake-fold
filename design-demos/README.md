@@ -1,10 +1,10 @@
-# Snake Fold design studies
+# Fold studio
 
-Open the index to compare the three interactive drafts. The alternate compositions are under the three sketches disclosure. The main links use System mode. Add `?preview=dark` for a dark review from first paint. The draft shell reads a same-origin host’s explicit `data-theme` when embedded.
+The home page opens on Ryan A.’s cobra. Select a thumbnail to rotate the finished shape, replay its folds or open its guide at the straight starting position. A link such as `studio.html?preset=heart` or `guide.html?preset=heart` selects the same pattern. The studio loads 260 standard 24-wedge figures from the bundled catalog. Search by shape or creator, then narrow the results by difficulty and subject tag. The ten featured shapes appear first. Each playable bend identifies the catalog setting, numbered joint and physical turn. [Preset sources](../examples/presets.md)
 
-Run `./node_modules/.bin/bun design-demos/build.ts` from the repository root, then `./node_modules/.bin/bun design-demos/serve.ts`. Open http://127.0.0.1:4387/. The loopback server runs until its process exits. Each draft embeds its fonts, styles, fold geometry and controls. The optional cobra comparison loads the original SAM mesh from the adjacent `cobra-sam-v1.glb` on the same origin. Use `?figure=cobra` in the studio to compare the four lengths.
+The first build downloads the pinned catalog JSON and verifies its SHA-256 checksum. Later builds can use the project-local cache offline. Browsing and playback use the built files. Run `bun run dev` from the repository root, then open http://127.0.0.1:4387/. The loopback server runs until its process exits. Each draft embeds its fonts, styles, fold geometry and controls. The theme follows the system or a same-origin host’s explicit `data-theme`. Add `preview=dark` for a dark review from first paint.
 
-Fold studio and Fold guide run the registered-view solver on opening. Choose Duck, Swan, Hollow ball or Diamond ring in the studio, then open the guide for the same figure. Each reference-view button rotates the current model. The player draws the engine’s triangular prisms with a CPU canvas renderer and highlights the held wedge. These are design prototypes. See [Folding against a 3D target](../docs/multiview.md) for running the solver on closed OBJ meshes or structured data.
+The earlier reconstruction is at `studio.html?figure=cobra-scan`. Its optional overlay loads `cobra-sam-v1.glb` from the same directory. The earlier solid studies remain accessible, including `?figure=swan` and `?figure=ring`. [Folding against a 3D target](../docs/multiview.md)
 
 The single-view archive preserves the earlier length comparison for a Gulf of Aqaba seahorse photograph. Add `?subject=swan` or `?subject=seahorse` to open a historical study in the studio. These experiments score a single projection.
 
