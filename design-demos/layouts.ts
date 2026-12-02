@@ -9,6 +9,7 @@ import {
 
 export type Layout = "gallery" | "workbench" | "manual";
 export function readLayout(value: string | null): Layout | undefined {
+  if (value === null) return "gallery";
   if (value === "gallery" || value === "workbench" || value === "manual")
     return value;
 }
@@ -21,8 +22,9 @@ function panelHref(p: Preset, panel: string) {
   return esc(url.pathname + url.search);
 }
 function catalogOnly(layout: Layout) {
-  const panel = new URLSearchParams(location.search).get("panel");
-  return panel === "library" || (layout === "gallery" && panel !== "figure");
+  const params = new URLSearchParams(location.search);
+  if (params.has("panel")) return params.get("panel") === "library";
+  return layout === "gallery" && !params.has("preset") && !params.has("figure");
 }
 function navigation(layout: Layout, p: Preset, browsing: boolean) {
   const header = document.querySelector("header")!;

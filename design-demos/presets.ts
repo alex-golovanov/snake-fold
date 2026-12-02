@@ -56,33 +56,17 @@ export function escapeText(text: string) {
     .replaceAll("'", "&#39;");
 }
 const tags = [...new Set(presets.flatMap((p) => p.tags))].sort();
-function selectFilter(
-  label: string,
-  key: string,
-  options: string[],
-  value: string,
-  all: string,
+function filterChoices(
+  key: "difficulty" | "tag",
+  choices: string[],
+  selected: string[],
 ) {
-  return (
-    "<label>" +
-    label +
-    '<span class="select-frame"><select data-filter="' +
-    key +
-    '"><option value="">' +
-    all +
-    "</option>" +
-    options
-      .map(
-        (opt) =>
-          "<option" +
-          (value === opt ? " selected" : "") +
-          ">" +
-          opt +
-          "</option>",
-      )
-      .join("") +
-    "</select></span></label>"
-  );
+  const level = key === "difficulty";
+  const buttons = choices.map((value) => {
+    const text = escapeText(value);
+    return `<label class="filter-option"><input class="sr-only" type="${level ? "radio" : "checkbox"}" name="${key}" data-filter="${key}" value="${text}"${selected.includes(value) ? " checked" : ""}><span>${text || "All"}</span></label>`;
+  });
+  return `<fieldset class="filter-${key}"><legend>${level ? "Difficulty" : "Tags <small>Match any</small>"}</legend><div class="filter-options">${buttons.join("")}</div></fieldset>`;
 }
 export function presetShelf(heading = "Shape library") {
   const q = new URLSearchParams(location.search);
@@ -91,38 +75,59 @@ export function presetShelf(heading = "Shape library") {
     (heading
       ? '<div class="shelf-heading"><h2>' + heading + "</h2></div>"
       : "") +
-    '<label class="catalog-search"><span class="sr-only">Search shapes or creators</span><input type="search" data-filter="q" placeholder="Search shapes or creators" value="' +
+    '<label class="catalog-search"><span>Search</span><input type="search" data-filter="q" placeholder="Shapes or creators" value="' +
     escapeText(q.get("q") ?? "") +
     '"></label>' +
-    '<div class="catalog-filters">' +
-    selectFilter(
-      "Difficulty",
+    filterChoices(
       "difficulty",
-      ["Easy", "Hard", "Unrated"],
-      q.get("difficulty") ?? "",
-      "All levels",
+      ["", "Easy", "Hard", "Unrated"],
+      [q.get("difficulty") ?? ""],
     ) +
-    selectFilter(
-      "Category",
-      "tag",
-      tags,
-      q.get("tag") ?? "",
-      "All categories",
-    ) +
-    "</div>" +
+    filterChoices("tag", tags, q.getAll("tag")) +
     '<div id="catalog-results"></div></section>'
   );
+}
+function presetCard(p: Preset, selected: Preset, design: string | undefined) {
+  const level = difficulty(p.collection);
+  const meta = design
+    ? [...p.tags, p.steps.length + " folds"].join(" · ")
+    : (p.credit ??
+      (level === "Unrated" ? collectionNames[p.collection] : level));
+  const target = new URL(
+    presetHref("studio.html", p.id, location.search),
+    location.href,
+  );
+  if (design) {
+    target.searchParams.set("panel", "figure");
+    target.searchParams.delete("step");
+  }
+  const current =
+    selected.id === p.id &&
+    (!design || document.body.dataset.panel === "figure");
+  return `<a href="${escapeText(target.pathname + target.search)}"${current ? ' aria-current="true"' : ""}><canvas data-thumb="${p.id}" aria-hidden="true"></canvas><span><b>${escapeText(p.name)}</b><small>${escapeText(meta)}</small></span></a>`;
+}
+
+function galleryGroups(cards: string[]) {
+  const groups = [];
+  for (let i = 0; i < cards.length; i += 8) {
+    const group = cards.slice(i, i + 8);
+    groups.push(
+      `<div class="gallery-group ${group.length === 8 ? "gallery-eight" : "gallery-remainder"}">${group.join("")}</div>`,
+    );
+  }
+  return groups.join("");
 }
 export function showCatalog(root: HTMLElement, selected: Preset) {
   const area = root.querySelector<HTMLElement>("#catalog-results");
   if (!area) return;
   const q = new URLSearchParams(location.search);
+  const selectedTags = q.getAll("tag").filter(Boolean);
   const items = presets.filter((p) =>
     matchesCatalog(
       p,
       q.get("q") ?? "",
       q.get("difficulty") ?? "",
-      q.get("tag") ?? "",
+      selectedTags,
     ),
   );
   const design = document.body.dataset.layout;
@@ -134,6 +139,7 @@ export function showCatalog(root: HTMLElement, selected: Preset) {
     Math.max(1, Math.trunc(Number(q.get("page"))) || 1),
   );
   const results = items.slice((page - 1) * pageSize, page * pageSize);
+  const cards = results.map((p) => presetCard(p, selected, design));
   const filtered = ["q", "tag", "difficulty"].some((k) => q.get(k));
   area.innerHTML =
     '<div class="catalog-count"><span role="status">' +
@@ -144,43 +150,8 @@ export function showCatalog(root: HTMLElement, selected: Preset) {
     (filtered ? "<button data-clear-filters>Clear filters</button>" : "") +
     "</div>" +
     (results.length
-      ? '<nav class="preset-grid" aria-label="Shape presets"' +
-        (gallery && page === 1 && !filtered ? " data-feature-first" : "") +
-        ">" +
-        results
-          .map((p) => {
-            const level = difficulty(p.collection);
-            const meta =
-              p.credit ??
-              (level === "Unrated" ? collectionNames[p.collection] : level);
-            const target = new URL(
-              presetHref("studio.html", p.id, location.search),
-              location.href,
-            );
-            if (design) {
-              target.searchParams.set("panel", "figure");
-              target.searchParams.delete("step");
-            }
-            return (
-              '<a href="' +
-              escapeText(target.pathname + target.search) +
-              '"' +
-              (selected.id === p.id &&
-              (!design || document.body.dataset.panel === "figure")
-                ? ' aria-current="true"'
-                : "") +
-              '><canvas data-thumb="' +
-              p.id +
-              '" aria-hidden="true"></canvas><span><b>' +
-              escapeText(p.name) +
-              "</b><small>" +
-              escapeText(
-                design ? p.tags[0] + " · " + p.steps.length + " folds" : meta,
-              ) +
-              "</small></span></a>"
-            );
-          })
-          .join("") +
+      ? '<nav class="preset-grid" aria-label="Shape presets">' +
+        (gallery ? galleryGroups(cards) : cards.join("")) +
         "</nav>"
       : '<p class="catalog-empty">No shapes match these filters.</p>') +
     (pages > 1
@@ -209,12 +180,20 @@ export function updateCatalog(
   const url = new URL(location.href);
   if (key !== "page") url.searchParams.delete("page");
   if (key === "clear") {
-    for (const input of root.querySelectorAll<
-      HTMLInputElement | HTMLSelectElement
-    >("[data-filter]")) {
-      input.value = "";
-      url.searchParams.delete(input.dataset.filter!);
+    for (const input of root.querySelectorAll<HTMLInputElement>(
+      "[data-filter]",
+    )) {
+      if (input.type === "search") input.value = "";
+      else input.checked = input.type === "radio" && !input.value;
     }
+    for (const filter of ["q", "difficulty", "tag"])
+      url.searchParams.delete(filter);
+  } else if (key === "tag") {
+    url.searchParams.delete(key);
+    for (const input of root.querySelectorAll<HTMLInputElement>(
+      '[data-filter="tag"]:checked',
+    ))
+      url.searchParams.append(key, input.value);
   } else if (value) url.searchParams.set(key, value);
   else url.searchParams.delete(key);
   history.replaceState(null, "", url);
@@ -223,9 +202,8 @@ export function updateCatalog(
   )) {
     const to = new URL(a.href);
     for (const k of ["q", "tag", "difficulty", "page"]) {
-      if (url.searchParams.has(k))
-        to.searchParams.set(k, url.searchParams.get(k)!);
-      else to.searchParams.delete(k);
+      to.searchParams.delete(k);
+      for (const v of url.searchParams.getAll(k)) to.searchParams.append(k, v);
     }
     a.href = to.href;
   }
@@ -246,6 +224,7 @@ export function paintThumbnails(root: HTMLElement) {
         canvas,
         chain([...p.pose].map(Number)),
         orientation(p.figure.angle, p.figure.view),
+        { thumbnail: true },
       );
   }
 }

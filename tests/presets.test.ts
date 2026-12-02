@@ -5,6 +5,7 @@ import {
   selectedPreset,
 } from "../design-demos/presets";
 import { compileCatalog } from "../scripts/build-catalog";
+import { tagsFor } from "../scripts/catalog-tags";
 import { matchesCatalog, readNotation, stepCodes } from "../src/catalog";
 import { validateMoves } from "../src/collision";
 
@@ -86,10 +87,27 @@ test("shareable selections retain filters and earlier reconstruction links", () 
   ).toBeUndefined();
   for (const p of items) {
     const q = new URL(
-      presetHref("guide.html", p.id, "?preview=dark&tag=Animals"),
+      presetHref("guide.html", p.id, "?preview=dark&tag=Animals&tag=Vehicles"),
       "http://localhost",
     ).searchParams;
-    expect(q.get("tag")).toBe("Animals");
+    expect(q.getAll("tag")).toEqual(["Animals", "Vehicles"]);
     expect(selectedPreset(q, items)).toBe(p);
   }
+});
+
+test("a shape matches any selected tag alongside its difficulty and search terms", () => {
+  const shape = {
+    name: "Snowflake",
+    collection: "manuals" as const,
+    tags: tagsFor("manuals", "manuals-012-snowflake"),
+  };
+  expect(shape.tags).toEqual(["Geometry", "Nature"]);
+  for (const tag of shape.tags) {
+    expect(matchesCatalog(shape, "snow", "Unrated", ["Vehicles", tag])).toBe(
+      true,
+    );
+  }
+  expect(matchesCatalog(shape, "", "", [])).toBe(true);
+  expect(matchesCatalog(shape, "", "", ["Symbols", "Vehicles"])).toBe(false);
+  expect(matchesCatalog(shape, "", "Hard", shape.tags)).toBe(false);
 });

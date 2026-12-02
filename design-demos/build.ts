@@ -89,7 +89,7 @@ function page(title: string, mode: string, body: string, script: string) {
     body +
     '</main><script type="module">' +
     script.replaceAll("</script", "<\\/script") +
-    '</script><script>for(const a of document.querySelectorAll("header a")){const q=new URLSearchParams(location.search),href=new URL(a.href);for(const key of ["preset","figure","subject","wedges","q","tag","difficulty","page"]){if(q.has(key))href.searchParams.set(key,q.get(key));}if(preview==="dark")href.searchParams.set("preview","dark");a.href=href;}</script></body></html>'
+    '</script><script>for(const a of document.querySelectorAll("header a")){const q=new URLSearchParams(location.search),href=new URL(a.href);for(const key of ["preset","figure","subject","wedges","q","tag","difficulty","page"]){for(const v of q.getAll(key))href.searchParams.append(key,v);}if(preview==="dark")href.searchParams.set("preview","dark");a.href=href;}</script></body></html>'
   );
 }
 for (const [id, title] of names)

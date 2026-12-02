@@ -72,8 +72,9 @@ export function matchesCatalog(
   p: { name: string; credit?: string; tags: string[]; collection: Collection },
   q: string,
   level: string,
-  tag: string,
+  tags: readonly string[] | string,
 ) {
+  const selectedTags = typeof tags === "string" ? (tags ? [tags] : []) : tags;
   const words = [
     p.name,
     p.credit ?? "",
@@ -84,7 +85,8 @@ export function matchesCatalog(
     .toLowerCase();
   return (
     (!level || difficulty(p.collection) === level) &&
-    (!tag || p.tags.includes(tag)) &&
+    (!selectedTags.length ||
+      selectedTags.some((tag) => p.tags.includes(tag))) &&
     q
       .trim()
       .toLowerCase()

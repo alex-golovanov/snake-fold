@@ -1,6 +1,6 @@
 # Fold studio
 
-The home page opens on Ryan A.’s cobra. Select a thumbnail to rotate the finished shape, replay its folds or open its guide at the straight starting position. A link such as `studio.html?preset=heart` or `guide.html?preset=heart` selects the same pattern. The studio loads 260 standard 24-wedge figures from the bundled catalog. Search by shape or creator, then narrow the results by difficulty and subject tag. The ten featured shapes appear first. Each playable bend identifies the catalog setting, numbered joint and physical turn. [Preset sources](../examples/presets.md)
+The home page opens on Gallery, with Ryan A.’s cobra in the first large tile. Select a thumbnail to rotate the finished shape, replay its folds or open its guide at the straight starting position. A link such as `studio.html?preset=heart` or `guide.html?preset=heart` selects the same pattern. The studio loads 260 standard 24-wedge figures from the bundled catalog. Search by shape or creator, select one difficulty and toggle any number of subject tags. A shape matches when it has any selected tag. Repeated `tag` parameters preserve that selection in shared links. The ten featured shapes appear first. Each playable bend identifies the catalog setting, numbered joint and physical turn. [Preset sources](../examples/presets.md)
 
 The first build downloads the pinned catalog JSON and verifies its SHA-256 checksum. Later builds can use the project-local cache offline. Browsing and playback use the built files. Run `bun run dev` from the repository root, then open http://127.0.0.1:4387/. The loopback server runs until its process exits. Each draft embeds its fonts, styles, fold geometry and controls. The theme follows the system or a same-origin host’s explicit `data-theme`. Add `preview=dark` for a dark review from first paint.
 
@@ -16,4 +16,4 @@ ffmpeg -v error -i design-demos/assets/reef2027.jpg -f rawvideo -pix_fmt rgba pi
 
 ## Catalog interface studies
 
-Open `studio.html?layout=gallery` to browse the plates, `studio.html?layout=workbench` for the two-pane studio, or `studio.html?layout=manual&panel=figure&preset=cobra&step=13` to try a numbered instruction. Each study works with all catalog figures. The ordinary studio also uses the corrected select alignment. [Design references and screenshots](polish-log.md)
+Open `studio.html?layout=gallery` to browse the plates, `studio.html?layout=workbench` for the two-pane studio, or `studio.html?layout=manual&panel=figure&preset=cobra&step=13` to try a numbered instruction. Each study works with all catalog figures. [Design references and screenshots](polish-log.md)

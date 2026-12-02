@@ -12,6 +12,8 @@ The other sketches explored a category index, an always-open thumbnail drawer an
 
 ## Alignment and interaction
 
+Alex selected Gallery as the starting view. Groups of eight mix double-size and wide tiles. Partial groups share the available row width as the tag selection, search, or page changes. The current gallery uses a difficulty switch and multi-select tags. The Workbench and Folding Manual images above show the earlier review drafts.
+
 The previous filters used browser-drawn arrows beside padded select text. The shared select now reserves its own trailing space, draws one centered chevron and keeps a native picker and keyboard interaction. The narrow workbench initially cut off the category label, so its label and control now share a row with room for the category name. A mobile screenshot also showed the brand touching the top edge while the navigation sat lower. Both align to the center of the header.
 
 The first gallery draft put the featured figure's name below the fold on a short laptop screen. Its name now appears above the large rendering. Search results and later pages use equal tiles. The source credit in the first workbench appeared twice, so the secondary link now names its destination.

@@ -200,7 +200,10 @@ function paint() {
         p.origin.applyMatrix4(study.rotation);
         for (const axis of [p.x, p.y, p.z]) axis.applyMatrix4(study.rotation);
       }
-    drawSnake(canvas, poses, cameras.get(n)!, active, Boolean(preset));
+    drawSnake(canvas, poses, cameras.get(n)!, {
+      active,
+      markHinge: Boolean(preset),
+    });
   }
   for (const c of main.querySelectorAll<HTMLCanvasElement>("[data-target]"))
     target(c);
