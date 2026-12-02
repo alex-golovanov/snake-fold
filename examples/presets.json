@@ -40,16 +40,16 @@
     "camera": [0.8754, 0.7454, -0.9154]
   },
   {
-    "id": "propeller",
-    "entry": "manuals-013-propeller",
-    "name": "Propeller",
-    "camera": [0.9054, 0.3527, 0.9081]
-  },
-  {
     "id": "turtle",
     "entry": "manuals-014-turtle",
     "name": "Turtle",
     "camera": [0.7654, 3.12159, 0.9154]
+  },
+  {
+    "id": "propeller",
+    "entry": "manuals-013-propeller",
+    "name": "Propeller",
+    "camera": [0.9054, 0.3527, 0.9081]
   },
   {
     "id": "hexagon",

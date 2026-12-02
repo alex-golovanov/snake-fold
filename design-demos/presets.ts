@@ -107,34 +107,24 @@ function presetCard(p: Preset, selected: Preset, design: string | undefined) {
   return `<a href="${escapeText(target.pathname + target.search)}"${current ? ' aria-current="true"' : ""}><canvas data-thumb="${p.id}" aria-hidden="true"></canvas><span><b>${escapeText(p.name)}</b><small>${escapeText(meta)}</small></span></a>`;
 }
 
+const figuresPerBlock = 5;
+const galleryPageSize = 3 * figuresPerBlock;
+
 function galleryGroups(cards: string[]) {
-  const groups = [];
-  const row = (tiles: string[]) =>
-    `<div class="gallery-row">${tiles.join("")}</div>`;
-  for (let i = 0; i < cards.length; i += 8) {
-    const group = cards.slice(i, i + 8);
-    if (group.length < 8) {
-      // Balance the two closing rows when there are more than four results.
-      const split =
-        group.length <= 4 ? group.length : Math.ceil(group.length / 2);
+  const groups: string[] = [];
+  for (let i = 0; i < cards.length; i += figuresPerBlock) {
+    const group = cards.slice(i, i + figuresPerBlock);
+    if (group.length < figuresPerBlock) {
       groups.push(
-        `<div class="gallery-group gallery-remainder" data-count="${group.length}">${row(group.slice(0, split))}${split < group.length ? row(group.slice(split)) : ""}</div>`,
+        `<div class="gallery-group gallery-remainder" data-count="${group.length}">${group.join("")}</div>`,
       );
       break;
     }
-    const [feature, ...others] = group;
-    const right = i % 16 === 8;
-    const peers = right ? others.slice(3) : others.slice(0, 4);
-    // Keep links in visual reading order, including the right-hand feature.
-    peers.splice(
-      right ? 2 : 0,
-      0,
-      `<div class="gallery-feature">${feature}</div>`,
-    );
-    const mosaic = `<div class="gallery-mosaic${right ? " feature-right" : ""}">${peers.join("")}</div>`;
-    const regular = row(right ? others.slice(0, 3) : others.slice(4));
+    const right = groups.length % 2 === 1;
+    const feature = right ? 2 : 0;
+    group[feature] = `<div class="gallery-feature">${group[feature]}</div>`;
     groups.push(
-      `<div class="gallery-group gallery-eight">${right ? regular + mosaic : mosaic + regular}</div>`,
+      `<div class="gallery-group gallery-mosaic${right ? " feature-right" : ""}">${group.join("")}</div>`,
     );
   }
   return groups.join("");
@@ -154,7 +144,8 @@ export function showCatalog(root: HTMLElement, selected: Preset) {
   );
   const design = document.body.dataset.layout;
   const gallery = design && document.body.dataset.panel === "library";
-  const pageSize = design === "gallery" || design === "manual" ? 16 : 8;
+  const pageSize =
+    design === "gallery" || design === "manual" ? galleryPageSize : 8;
   const pages = Math.ceil(items.length / pageSize);
   const page = Math.min(
     pages || 1,
