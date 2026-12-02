@@ -1,17 +1,21 @@
-import { Euler, Matrix4, type Mesh, Vector3 } from "three";
+import { Euler, Matrix4, Mesh, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import landmarks from "../examples/cobra-conversion/landmarks.json";
 import { type Candidate, fitGrid, guidedSearch } from "../src/guided-fit";
 import type { Point3 } from "../src/multiview";
 import { bridgeShell, scanSolid } from "../src/scan-solid";
 
-const dir = "examples/cobra-conversion";
+const source = new URL(
+  "../examples/cobra-conversion/cobra-sam-v1.glb",
+  import.meta.url,
+);
 export async function cobraMesh() {
   const gltf = await new GLTFLoader().parseAsync(
-    await Bun.file(dir + "/cobra-sam-v1.glb").arrayBuffer(),
+    await Bun.file(source).arrayBuffer(),
     "",
   );
-  const mesh = gltf.scene.getObjectByProperty("isMesh", true) as Mesh;
+  const mesh = gltf.scene.getObjectByProperty("isMesh", true);
+  if (!(mesh instanceof Mesh)) throw Error("The cobra asset contains no mesh.");
   mesh.updateWorldMatrix(true, false);
   return mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
 }
@@ -21,7 +25,7 @@ function interpolate(points: number[][], count: number) {
   for (let i = 1; i < ps.length; i++)
     dist.push(dist[i - 1] + ps[i].distanceTo(ps[i - 1]));
   return Array.from({ length: count }, (_, i) => {
-    const at = (i / (count - 1)) * dist.at(-1)!;
+    const at = (i / (count - 1)) * dist[dist.length - 1];
     let j = 0;
     while (j < ps.length - 2 && dist[j + 1] < at) j++;
     return ps[j]
@@ -35,12 +39,12 @@ export type Trial = Candidate & {
   offset: number[];
 };
 if (import.meta.main) {
-  const grid = bridgeShell(scanSolid(await cobraMesh()), 0.12);
   const length = Number(Bun.argv[2] ?? 24);
   if (![12, 24, 36, 48].includes(length))
     throw Error("Choose a supported snake length.");
   const output = Bun.argv[3];
   if (!output) throw Error("Supply a local output file for search candidates.");
+  const grid = bridgeShell(scanSolid(await cobraMesh()), 0.12);
   const volume = grid.pixels.reduce((a, b) => a + b, 0) * grid.unit ** 3;
   const ideal = Math.cbrt((2 * volume) / length);
   const shortlist: Trial[] = [];

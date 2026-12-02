@@ -71,7 +71,7 @@ export function refineScan(
     new Matrix4().makeBasis(p.x, p.y, p.z).setPosition(p.origin);
   for (let pass = 0; pass < 4; pass++) {
     const was = best;
-    const tail = frame(chain(was.turns).at(-1)!);
+    const tail = frame(chain(was.turns)[was.turns.length]);
     for (let i = 0; i < turns.length; i++) {
       if (Math.min(i, turns.length - 1 - i) >= 6) continue;
       for (const clicks of [0, 1, -1, 2]) {
@@ -83,7 +83,7 @@ export function refineScan(
           continue;
         const t = was.transform.clone();
         if (i < turns.length / 2)
-          t.multiply(tail).multiply(frame(poses.at(-1)!).invert());
+          t.multiply(tail).multiply(frame(poses[candidate.length]).invert());
         consider(candidate, t);
       }
     }

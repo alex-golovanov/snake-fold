@@ -17,7 +17,7 @@ export function makePreset(record: CatalogRecord) {
   const moves = record.steps.map(([joint, clicks]) => ({ joint, clicks }));
   return {
     ...record,
-    source: source + "#L" + record.line,
+    source: `${source}#L${record.line}`,
     codes: stepCodes(moves),
     figure: {
       length: record.pose.length + 1,
@@ -29,11 +29,11 @@ export function makePreset(record: CatalogRecord) {
 }
 export type Preset = ReturnType<typeof makePreset>;
 export const presets =
-  typeof FOLD_CATALOG === "undefined" ? [] : FOLD_CATALOG.map(makePreset);
+  typeof window === "undefined" ? [] : FOLD_CATALOG.map(makePreset);
 export function selectedPreset(query: URLSearchParams, items = presets) {
   if (query.has("preset"))
     return items.find((p) => p.id === query.get("preset")) ?? items[0];
-  if (query.has("subject")) return;
+  if (query.has("subject") || query.has("study")) return;
   const figure = query.get("figure");
   if (!figure) return items[0];
   if (figure === "cobra" && query.has("wedges")) return;
@@ -43,9 +43,10 @@ export function presetHref(page: string, id: string, search: string) {
   const params = new URLSearchParams(search);
   params.delete("figure");
   params.delete("subject");
+  params.delete("study");
   params.delete("wedges");
   params.set("preset", id);
-  return page + "?" + params;
+  return `${page}?${params}`;
 }
 export function escapeText(text: string) {
   return text
@@ -72,9 +73,7 @@ export function presetShelf(heading = "Shape library") {
   const q = new URLSearchParams(location.search);
   return (
     '<section class="preset-shelf" aria-label="Shape library">' +
-    (heading
-      ? '<div class="shelf-heading"><h2>' + heading + "</h2></div>"
-      : "") +
+    (heading ? `<div class="shelf-heading"><h2>${heading}</h2></div>` : "") +
     '<label class="catalog-search"><span>Search</span><input type="search" data-filter="q" placeholder="Shapes or creators" value="' +
     escapeText(q.get("q") ?? "") +
     '"></label>' +
@@ -90,7 +89,7 @@ export function presetShelf(heading = "Shape library") {
 function presetCard(p: Preset, selected: Preset, design: string | undefined) {
   const level = difficulty(p.collection);
   const meta = design
-    ? [...p.tags, p.steps.length + " folds"].join(" · ")
+    ? [...p.tags, `${p.steps.length} folds`].join(" · ")
     : (p.credit ??
       (level === "Unrated" ? collectionNames[p.collection] : level));
   const target = new URL(
@@ -257,12 +256,10 @@ export function routeNotes(p: Preset) {
     const reason = /^\d+[LR]$/i.test(token)
       ? "has no angle"
       : "does not address a joint on this snake";
-    notes.push(
-      "The source instruction " + token + " " + reason + ". Playback skips it.",
-    );
+    notes.push(`The source instruction ${token} ${reason}. Playback skips it.`);
   }
   return notes.length
-    ? '<p class="route-note">' + escapeText(notes.join(" ")) + "</p>"
+    ? `<p class="route-note">${escapeText(notes.join(" "))}</p>`
     : "";
 }
 export function notationDetails(p: Preset, includeNotes = true) {

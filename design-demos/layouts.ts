@@ -27,7 +27,8 @@ function catalogOnly(layout: Layout) {
   return layout === "gallery" && !params.has("preset") && !params.has("figure");
 }
 function navigation(layout: Layout, p: Preset, browsing: boolean) {
-  const header = document.querySelector("header")!;
+  const header = document.querySelector("header");
+  if (!header) throw Error("The studio requires a header element.");
   const library = panelHref(p, "library");
   const figure = panelHref(p, "figure");
   const context =
@@ -38,7 +39,7 @@ function navigation(layout: Layout, p: Preset, browsing: boolean) {
         : "Fold studio";
   header.innerHTML = `<a class="brand" href="${library}"><i aria-hidden="true"></i>Snake Fold</a>
     <span class="ux-context">${context}</span>
-    ${!browsing || new URLSearchParams(location.search).has("preset") ? `<nav aria-label="Studio"><a class="ux-nav-link" href="${browsing ? figure : library}">${browsing ? "Return to " + esc(p.name) : "Browse shapes"}</a></nav>` : ""}`;
+    ${!browsing || new URLSearchParams(location.search).has("preset") ? `<nav aria-label="Studio"><a class="ux-nav-link" href="${browsing ? figure : library}">${browsing ? `Return to ${esc(p.name)}` : "Browse shapes"}</a></nav>` : ""}`;
 }
 
 function credits(p: Preset) {
@@ -97,7 +98,9 @@ export function renderLayout(layout: Layout, p: Preset) {
 }
 export function updateLayoutStep(p: Preset, step: number, inspecting: boolean) {
   const label = document.getElementById("ux-step-label");
-  if (!label) return;
+  const heading = document.getElementById("ux-title");
+  const instruction = document.getElementById("ux-instruction");
+  if (!label || !heading || !instruction) return;
   const overview = !inspecting;
   const end = step === p.steps.length;
   const move = p.figure.moves[step - 1];
@@ -106,14 +109,14 @@ export function updateLayoutStep(p: Preset, step: number, inspecting: boolean) {
     : step === 0
       ? "Starting position"
       : `Fold ${step} of ${p.steps.length} · ${p.codes[step - 1]}`;
-  document.getElementById("ux-title")!.textContent = overview
+  heading.textContent = overview
     ? p.credit
-      ? "Fold by " + p.credit
+      ? `Fold by ${p.credit}`
       : "Wolter collection"
     : step === 0
       ? "Straighten the snake"
       : `Hold wedge ${move.joint}`;
-  document.getElementById("ux-instruction")!.textContent = overview
+  instruction.textContent = overview
     ? ""
     : step === 0
       ? "Lay the snake flat. Count wedges from the end you hold."
@@ -142,7 +145,7 @@ export function revealCurrentFold() {
     '.ux-sequence[open] [aria-current="step"]',
   );
   const list = row?.closest("ol");
-  if (!row || !list || !list.clientHeight) return;
+  if (!row || !list?.clientHeight) return;
   if (
     row.offsetTop < list.scrollTop ||
     row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight

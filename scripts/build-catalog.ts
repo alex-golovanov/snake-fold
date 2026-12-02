@@ -20,33 +20,29 @@ const source =
   "https://raw.githubusercontent.com/doranchak/rubiks-snake/" +
   revision +
   "/data/figures.json";
+const checksum = (text: string) =>
+  createHash("sha256").update(text).digest("hex");
 export async function catalogText() {
-  const dir = join(import.meta.dir, "../.local/catalog"),
-    file = Bun.file(join(dir, revision + ".json"));
-  const cached = await file.exists();
-  let text: string;
-  if (cached) text = await file.text();
-  else {
-    const response = await fetch(source, {
-      signal: AbortSignal.timeout(20000),
-    });
-    if (!response.ok)
-      throw Error(
-        "Could not read the fold catalog (HTTP " + response.status + ").",
-      );
-    text = await response.text();
+  const dir = join(import.meta.dir, "../.local/catalog");
+  const path = join(dir, `${revision}.json`);
+  const file = Bun.file(path);
+  if (await file.exists()) {
+    const cached = await file.text();
+    if (checksum(cached) === digest) return cached;
   }
-  if (createHash("sha256").update(text).digest("hex") !== digest)
+  const response = await fetch(source, { signal: AbortSignal.timeout(20000) });
+  if (!response.ok)
+    throw Error(`Could not read the fold catalog (HTTP ${response.status}).`);
+  const text = await response.text();
+  if (checksum(text) !== digest)
     throw Error("Catalog checksum differs from the pinned revision.");
-  if (!cached) {
-    await mkdir(dir, { recursive: true });
-    const tmp = join(dir, randomUUID() + ".partial");
-    try {
-      await Bun.write(tmp, text);
-      await rename(tmp, join(dir, revision + ".json"));
-    } finally {
-      await rm(tmp, { force: true });
-    }
+  await mkdir(dir, { recursive: true });
+  const tmp = join(dir, `${randomUUID()}.partial`);
+  try {
+    await Bun.write(tmp, text);
+    await rename(tmp, path);
+  } finally {
+    await rm(tmp, { force: true });
   }
   return text;
 }
@@ -75,8 +71,8 @@ export function compileCatalog(text: string): CatalogRecord[] {
   const file = JSON.parse(text) as { figures: Record<Collection, Entry[]> };
   const lines = new Map<string, number>();
   text.split("\n").forEach((line, i) => {
-    const m = /"id": "([^"]+)"/.exec(line);
-    if (m) lines.set(m[1], i + 1);
+    for (const match of line.matchAll(/"id"\s*:\s*"([^"]+)"/g))
+      lines.set(match[1], i + 1);
   });
   const result: CatalogRecord[] = [];
   const clearanceRoutes: Record<string, number[][]> = savedRoutes;
@@ -107,7 +103,7 @@ export function compileCatalog(text: string): CatalogRecord[] {
         const replay = validateMoves(24, path)
           .map((n) => ((n % 4) + 4) % 4)
           .join("");
-        if (replay !== pose) throw Error("Incorrect end pose for " + entry.id);
+        if (replay !== pose) throw Error(`Incorrect end pose for ${entry.id}`);
       }
       const [x, y, z] = JSON.parse(entry.rotation).map(
         (d: number) => (d * Math.PI) / 180,
@@ -119,14 +115,17 @@ export function compileCatalog(text: string): CatalogRecord[] {
       const name =
         seed?.name ??
         (label === "."
-          ? "Untitled " + (Number(entry.id.split("-")[1]) + 1)
+          ? `Untitled ${Number(entry.id.split("-")[1]) + 1}`
           : label);
+      const line = lines.get(entry.id);
+      if (line === undefined)
+        throw Error(`Missing source location for ${entry.id}.`);
       result.push({
         id: seed?.id ?? entry.id,
         entry: entry.id,
         name,
         credit: by,
-        line: lines.get(entry.id)!,
+        line,
         collection: group,
         tags: tagsFor(group, entry.id),
         camera: seed?.camera ?? [-z, y, Math.PI - x],

@@ -16,17 +16,19 @@ export function scanSolid(
   resolution = 96,
 ): VoxelGrid {
   const pos = geometry.getAttribute("position");
-  const count = geometry.index?.count ?? pos.count;
+  const count = geometry.index?.count ?? pos?.count;
   if (
     !Number.isInteger(resolution) ||
     resolution < 4 ||
     resolution > 256 ||
+    !pos ||
     !count ||
     count % 3
   )
     throw Error("Expected triangles and a voxel resolution between 4 and 256.");
   geometry.computeBoundingBox();
-  const bounds = geometry.boundingBox!;
+  const bounds = geometry.boundingBox;
+  if (!bounds) throw Error("The mesh has no bounds.");
   const size = bounds.getSize(new Vector3()).toArray();
   if (size.some((s) => !Number.isFinite(s) || s <= 0))
     throw Error("Mesh has empty or invalid bounds.");

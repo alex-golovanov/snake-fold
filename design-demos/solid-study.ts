@@ -126,7 +126,7 @@ function miniature(view: keyof Views, rows: string[], span: number) {
           ')">' +
           tri
             .map((points, i) =>
-              bits & (1 << i) ? '<polygon points="' + points + '"/>' : "",
+              bits & (1 << i) ? `<polygon points="${points}"/>` : "",
             )
             .join("") +
           "</g>"
@@ -149,7 +149,9 @@ function miniature(view: keyof Views, rows: string[], span: number) {
 export function studyPanel(study: Study) {
   function figureHref(id: string) {
     const url = new URL(location.href);
-    url.searchParams.set("figure", id);
+    url.searchParams.delete("figure");
+    url.searchParams.delete("wedges");
+    url.searchParams.set("study", id);
     return url.pathname + url.search;
   }
   const links = Object.entries({ ...subjects, cobra: { name: "Cobra" } })
@@ -181,7 +183,7 @@ export function studyPanel(study: Study) {
         ) +
         "<span>" +
         key +
-        (study.fit ? " " + Math.round(100 * study.scores[key]) + "%" : "") +
+        (study.fit ? ` ${Math.round(100 * study.scores[key])}%` : "") +
         "</span></button>",
     )
     .join("");

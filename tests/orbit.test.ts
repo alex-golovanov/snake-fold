@@ -6,13 +6,13 @@ import {
   trackballPoint,
   turn,
 } from "../design-demos/orbit";
-import raised from "../examples/multiview/swan-raised.json";
 import long from "../examples/multiview/swan-long.json";
+import raised from "../examples/multiview/swan-raised.json";
 import { center, poseAt, vertices } from "../src/mechanism";
 import {
   registrationMatrix,
-  solveViews,
   type SolidTarget,
+  solveViews,
 } from "../src/multiview";
 
 test("edge drag rolls the model without changing its viewing axis", () => {

@@ -16,7 +16,7 @@ The search is bounded. The model does not simulate gravity, joint play, friction
 
 ## Replay locally
 
-From the repository root, run the usual playground command and open the studio with `?figure=cobra`. Use the wedge-count links to compare lengths. **SAM mesh** shows the original unmodified reconstruction. **Overlay** keeps the fold and translucent scan in the same frame. The guide provides individual turns from the held end.
+From the repository root, run the usual playground command and open the studio with `?study=cobra`. Use the wedge-count links to compare lengths. **SAM mesh** shows the original unmodified reconstruction. **Overlay** keeps the fold and translucent scan in the same frame. The guide provides individual turns from the held end.
 
 ```sh
 bun run dev

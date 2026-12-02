@@ -38,9 +38,7 @@ coarse.pixels = Uint8Array.from(
 );
 const solutions = [];
 for (const length of [12, 24, 36, 48]) {
-  const candidates: Trial[] = await Bun.file(
-    folder + "/" + length + ".json",
-  ).json();
+  const candidates: Trial[] = await Bun.file(`${folder}/${length}.json`).json();
   const ranked = candidates
     .map((c) => {
       const rotation = new Matrix4().makeRotationFromEuler(
@@ -94,18 +92,20 @@ for (const length of [12, 24, 36, 48]) {
 }
 if (solutions.length !== 4)
   throw Error("No replayable result for at least one requested length.");
+const bounds = mesh.boundingBox;
+if (!bounds) throw Error("The scanned mesh has no bounds.");
 await Bun.write(
   output,
-  JSON.stringify(
+  `${JSON.stringify(
     {
       bounds: {
-        min: mesh.boundingBox!.min.toArray(),
-        max: mesh.boundingBox!.max.toArray(),
+        min: bounds.min.toArray(),
+        max: bounds.max.toArray(),
       },
       target: referenceViews(model),
       solutions,
     },
     null,
     2,
-  ) + "\n",
+  )}\n`,
 );

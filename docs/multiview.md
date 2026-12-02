@@ -18,12 +18,12 @@ The views command accepts an optional placement budget followed by the minimum o
 
 ## What the examples establish
 
-| Target | Supplied to the search | Independent check |
-| --- | --- | --- |
-| Swan and duck | Three orthographic projections of each documented 24-wedge figure | The replayed sequence recovers every occupied cell and wedge cut in a withheld 3D reference. The reference fold sequence is never supplied to the search. |
-| Raised-bill and long-necked swans | Modified 24-wedge target solids. The raised bill transfers a single wedge from below the body. The second version also reshapes the neck. | Both replay to the specified occupied cells. The documented swan is retained as an independent control. |
-| Hollow ball | A target in a 3 × 3 × 3 grid. The six face-center cells are full, each of the twelve edge cells contains one inward-facing half, and the center and corners are empty. | Filling the center leaves all three projections unchanged. The 24-wedge solution reproduces the specified empty center and every cut. |
-| Diamond ring | A closed square-washer mesh with outer and inner circumradii of 2 and 1, and depth 1 | Twelve wedges form the ring in three half-turns. Its three projections and sampled material occupancy all match. |
+| Target                            | Supplied to the search                                                                                                                                                 | Independent check                                                                                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Swan and duck                     | Three orthographic projections of each documented 24-wedge figure                                                                                                      | The replayed sequence recovers every occupied cell and wedge cut in a withheld 3D reference. The reference fold sequence is never supplied to the search. |
+| Raised-bill and long-necked swans | Modified 24-wedge target solids. The raised bill transfers a single wedge from below the body. The second version also reshapes the neck.                              | Both replay to the specified occupied cells. The documented swan is retained as an independent control.                                                   |
+| Hollow ball                       | A target in a 3 × 3 × 3 grid. The six face-center cells are full, each of the twelve edge cells contains one inward-facing half, and the center and corners are empty. | Filling the center leaves all three projections unchanged. The 24-wedge solution reproduces the specified empty center and every cut.                     |
+| Diamond ring                      | A closed square-washer mesh with outer and inner circumradii of 2 and 1, and depth 1                                                                                   | Twelve wedges form the ring in three half-turns. Its three projections and sampled material occupancy all match.                                          |
 
 The duck and swan controls use Thomas Wolter’s documented fold configurations. The washer and hollow ball are defined geometrically. [Folding manuals](https://thomas-wolter.de/rubik_manuals_en.html) · [Wolter notation](https://thomas-wolter.de/rubik_notation_en.html)
 

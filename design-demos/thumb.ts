@@ -56,7 +56,7 @@ export function thumb(fraction: number) {
           '<polygon fill="' +
           color +
           '" stroke="#324940" stroke-width=".017" points="' +
-          p.map((v) => v.x.toFixed(3) + "," + (-v.y).toFixed(3)).join(" ") +
+          p.map((v) => `${v.x.toFixed(3)},${(-v.y).toFixed(3)}`).join(" ") +
           '"/>',
       )
       .join("") +
@@ -66,8 +66,6 @@ export function thumb(fraction: number) {
 export const maskSvg =
   '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="' +
   data.mask
-    .map((v, i) =>
-      v ? "M" + (i % 48) + " " + Math.floor(i / 48) + "h1v1h-1z" : "",
-    )
+    .map((v, i) => (v ? `M${i % 48} ${Math.floor(i / 48)}h1v1h-1z` : ""))
     .join("") +
   '"/></svg>';

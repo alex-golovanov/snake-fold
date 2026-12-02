@@ -3,9 +3,9 @@ import long from "../examples/multiview/swan-long.json";
 import raised from "../examples/multiview/swan-raised.json";
 import {
   occupiedSolid,
-  solveViews,
   type SolidCell,
   type SolidTarget,
+  solveViews,
 } from "../src/multiview";
 import manual from "./fixtures/swan-solid.json";
 

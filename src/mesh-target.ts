@@ -63,7 +63,7 @@ export function meshTarget(
     for (let i = 0; i < 3; i++) {
       const a = keys[t[i]],
         b = keys[t[(i + 1) % 3]];
-      const key = a < b ? a + "|" + b : b + "|" + a;
+      const key = a < b ? `${a}|${b}` : `${b}|${a}`;
       edges.set(key, (edges.get(key) ?? 0) + 1);
     }
   }

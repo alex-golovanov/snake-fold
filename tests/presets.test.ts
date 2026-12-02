@@ -111,3 +111,16 @@ test("a shape matches any selected tag alongside its difficulty and search terms
   expect(matchesCatalog(shape, "", "", ["Symbols", "Vehicles"])).toBe(false);
   expect(matchesCatalog(shape, "", "Hard", shape.tags)).toBe(false);
 });
+
+test("study navigation can select an experiment even when a catalog preset shares its name", () => {
+  const study = new URLSearchParams("study=cobra&wedges=48&tag=Animals");
+  expect(selectedPreset(study, items)).toBeUndefined();
+  const link = new URL(
+    presetHref("studio.html", "cobra", study.toString()),
+    "http://localhost",
+  );
+  expect(link.searchParams.has("study")).toBe(false);
+  expect(link.searchParams.has("wedges")).toBe(false);
+  expect(link.searchParams.get("tag")).toBe("Animals");
+  expect(selectedPreset(link.searchParams, items)?.id).toBe("cobra");
+});

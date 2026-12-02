@@ -15,7 +15,7 @@ Show one complete toy from a slightly elevated front three-quarter view. Show th
 ## Input images
 
 1. [Indian cobra](indian-cobra.jpg), an unmodified photograph by Renaud d’Avout d’Auerstaedt, taken in New Delhi on August 24, 2005. [Original and credit](https://commons.wikimedia.org/wiki/File:Indian_cobra.jpg) · [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/)
-2. [Puzzle construction reference](puzzle-cobra.png), rendered locally from the Snake Fold prism geometry. The pose follows Ryan A.’s published *Cobra* fold, catalog entry `fansfriends-000-cobra-by-ryan-a`. Its 17 moves were replayed from straight through the collision checker. The render is a construction reference for the image model and can also serve as a known-fold input to a reconstruction experiment. [Fold catalog and notation](https://github.com/doranchak/rubiks-snake/blob/94754b46f89e51889026924c1a3a0c79f6dd7d00/data/figures.json) · [Standard puzzle](https://www.rubiks.com/products/rubiks-snake)
+2. [Puzzle construction reference](puzzle-cobra.png), rendered locally from the Snake Fold prism geometry. The pose follows Ryan A.’s published _Cobra_ fold, catalog entry `fansfriends-000-cobra-by-ryan-a`. Its 17 moves were replayed from straight through the collision checker. The render is a construction reference for the image model and can also serve as a known-fold input to a reconstruction experiment. [Fold catalog and notation](https://github.com/doranchak/rubiks-snake/blob/94754b46f89e51889026924c1a3a0c79f6dd7d00/data/figures.json) · [Standard puzzle](https://www.rubiks.com/products/rubiks-snake)
 
 ## Handoff to 3D
 

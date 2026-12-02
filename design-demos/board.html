@@ -1,14 +1,172 @@
 <style>
-.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:26px 0}.option{display:block;color:var(--fg);text-decoration:none}.option img,.mini{width:100%;aspect-ratio:1.55;display:block;border:1px solid var(--border);border-radius:6px;object-fit:cover;object-position:top}.option h2{margin:12px 0 6px;font-size:23px}.option p{font-size:14px;color:var(--muted);max-width:37ch}.option:hover h2{text-decoration:underline;text-underline-offset:4px}summary{cursor:pointer;padding:15px 0;font-weight:600}details{border-block:1px solid var(--border);margin-top:32px}.mini{background:var(--surface);padding:11%;overflow:hidden;position:relative}.mini .strip{height:5px;width:62%;background:var(--fg);opacity:.58;border-radius:4px}.mini .line{height:3px;width:83%;margin:7px 0;background:var(--muted);opacity:.45}.mini .figure{height:72%;width:61%;position:absolute;left:29%;bottom:9%}.mini svg{width:100%;height:100%}.mini.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:12% 6%}.sheet i{background:var(--stage);border:1px solid var(--border);padding:5px 2px}.overlay{display:grid;place-items:center}.overlay .ghost{position:absolute;width:60%;height:70%;color:var(--accent);opacity:.28;transform:translate(6%,-6%)}.overlay .figure{left:18%;bottom:12%}@media(max-width:740px){.board{grid-template-columns:1fr;gap:22px}.option img,.mini{max-height:230px;object-fit:contain;background:var(--surface)}}
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 26px 0;
+}
+.option {
+  display: block;
+  color: var(--fg);
+  text-decoration: none;
+}
+.option img,
+.mini {
+  width: 100%;
+  aspect-ratio: 1.55;
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  object-fit: cover;
+  object-position: top;
+}
+.option h2 {
+  margin: 12px 0 6px;
+  font-size: 23px;
+}
+.option p {
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 37ch;
+}
+.option:hover h2 {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+summary {
+  cursor: pointer;
+  padding: 15px 0;
+  font-weight: 600;
+}
+details {
+  border-block: 1px solid var(--border);
+  margin-top: 32px;
+}
+.mini {
+  background: var(--surface);
+  padding: 11%;
+  overflow: hidden;
+  position: relative;
+}
+.mini .strip {
+  height: 5px;
+  width: 62%;
+  background: var(--fg);
+  opacity: 0.58;
+  border-radius: 4px;
+}
+.mini .line {
+  height: 3px;
+  width: 83%;
+  margin: 7px 0;
+  background: var(--muted);
+  opacity: 0.45;
+}
+.mini .figure {
+  height: 72%;
+  width: 61%;
+  position: absolute;
+  left: 29%;
+  bottom: 9%;
+}
+.mini svg {
+  width: 100%;
+  height: 100%;
+}
+.mini.sheet {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  padding: 12% 6%;
+}
+.sheet i {
+  background: var(--stage);
+  border: 1px solid var(--border);
+  padding: 5px 2px;
+}
+.overlay {
+  display: grid;
+  place-items: center;
+}
+.overlay .ghost {
+  position: absolute;
+  width: 60%;
+  height: 70%;
+  color: var(--accent);
+  opacity: 0.28;
+  transform: translate(6%, -6%);
+}
+.overlay .figure {
+  left: 18%;
+  bottom: 12%;
+}
+@media (max-width: 740px) {
+  .board {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .option img,
+  .mini {
+    max-height: 230px;
+    object-fit: contain;
+    background: var(--surface);
+  }
+}
 </style>
-<h1>Snake Fold directions</h1><p class="sub">Rotate a solved figure in the studio, then follow its folds in the guide.</p>
+<h1>Snake Fold directions</h1>
+<p class="sub">
+  Rotate a solved figure in the studio, then follow its folds in the guide.
+</p>
 <div class="board">
-<a class="option" href="studio.html"><img src="{{studio}}" alt="Fold studio design preview"><h2>Fold studio</h2><p>Inspect the finished chain from the front, side, top, or any angle in between.</p></a>
-<a class="option" href="guide.html"><img src="{{guide}}" alt="Fold guide design preview"><h2>Fold guide</h2><p>Read one movement at a time with the held wedge in view.</p></a>
-<a class="option" href="lengths.html"><img src="{{lengths}}" alt="Length study design preview"><h2>Single-view archive</h2><p>Compare two earlier attempts to fit the seahorse photograph from one angle.</p></a>
+  <a class="option" href="studio.html"
+    ><img src="{{studio}}" alt="Fold studio design preview">
+    <h2>Fold studio</h2>
+    <p>
+      Inspect the finished chain from the front, side, top, or any angle in
+      between.
+    </p></a
+  >
+  <a class="option" href="guide.html"
+    ><img src="{{guide}}" alt="Fold guide design preview">
+    <h2>Fold guide</h2>
+    <p>Read one movement at a time with the held wedge in view.</p></a
+  >
+  <a class="option" href="lengths.html"
+    ><img src="{{lengths}}" alt="Length study design preview">
+    <h2>Single-view archive</h2>
+    <p>
+      Compare two earlier attempts to fit the seahorse photograph from one
+      angle.
+    </p></a
+  >
 </div>
-<details><summary>Three alternate sketches</summary><div class="board">
-<div class="option"><div class="mini"><div class="strip"></div><div class="line"></div><div class="line" style="width:28%"></div><div class="figure">{{shape}}</div></div><h2>Journal inset</h2><p>A compact model sits inside the article’s reading column.</p></div>
-<div class="option"><div class="mini sheet"><i>{{start}}</i><i>{{mid}}</i><i>{{shape}}</i></div><h2>Fold contact sheet</h2><p>Scan the sequence by the changing shape of the snake.</p></div>
-<div class="option"><div class="mini overlay"><div class="ghost">{{mask}}</div><div class="figure">{{shape}}</div></div><h2>Outline overlay</h2><p>Inspect where the final projection overlaps the target.</p></div>
-</div></details>
+<details>
+  <summary>Three alternate sketches</summary>
+  <div class="board">
+    <div class="option">
+      <div class="mini">
+        <div class="strip"></div>
+        <div class="line"></div>
+        <div class="line" style="width: 28%;"></div>
+        <div class="figure">{{shape}}</div>
+      </div>
+      <h2>Journal inset</h2>
+      <p>A compact model sits inside the article’s reading column.</p>
+    </div>
+    <div class="option">
+      <div class="mini sheet">
+        <i>{{start}}</i><i>{{mid}}</i><i>{{shape}}</i>
+      </div>
+      <h2>Fold contact sheet</h2>
+      <p>Scan the sequence by the changing shape of the snake.</p>
+    </div>
+    <div class="option">
+      <div class="mini overlay">
+        <div class="ghost">{{mask}}</div>
+        <div class="figure">{{shape}}</div>
+      </div>
+      <h2>Outline overlay</h2>
+      <p>Inspect where the final projection overlaps the target.</p>
+    </div>
+  </div>
+</details>

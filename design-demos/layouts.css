@@ -43,24 +43,8 @@ body[data-layout] header .brand i {
   color: var(--lo);
   font-size: 14px;
 }
-body[data-layout] .ux-nav-link {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 5px;
-  text-decoration-color: var(--line);
-}
 body[data-layout] main {
   padding: clamp(20px, 3vw, 44px) 0 56px;
-}
-body[data-layout] h1 {
-  font-size: clamp(44px, 5.6vw, 82px);
-  font-weight: 620;
-  letter-spacing: -0.065em;
-  line-height: 1.04;
-  overflow-wrap: anywhere;
 }
 body[data-layout] input,
 body[data-layout] select {
@@ -69,15 +53,8 @@ body[data-layout] select {
 body[data-layout] button {
   cursor: pointer;
 }
-body[data-layout] button:disabled {
-  cursor: default;
-}
 body[data-layout] button[hidden] {
   display: none;
-}
-body[data-layout] .preset-shelf {
-  border: 0;
-  padding: 0;
 }
 body[data-layout] .catalog-search input {
   background: var(--sheet);
@@ -119,28 +96,11 @@ body[data-layout] .catalog-count {
   margin: 6px 0;
   font-size: 14px;
 }
-body[data-layout] .catalog-count button,
-body[data-layout] .catalog-pager button {
-  min-height: 44px;
-  min-width: 44px;
-  font: inherit;
-}
-body[data-layout] .catalog-count button {
-  border: 0;
-  background: transparent;
-  color: var(--green);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 body[data-layout] .catalog-pager {
   min-height: 52px;
   margin: 16px 0;
   padding-top: 10px;
   border-top: 1px solid var(--line);
-}
-body[data-layout] .catalog-pager button {
-  background: var(--sheet);
-  font: 20px / 1 var(--font-display);
 }
 body[data-layout] .catalog-empty {
   padding: 48px 0;
@@ -155,9 +115,6 @@ body[data-layout] .preset-grid a {
   color: var(--ink);
   text-decoration: none;
   outline-offset: 3px;
-}
-body[data-layout] .preset-grid a span {
-  min-width: 0;
 }
 body[data-layout] .preset-grid b {
   font: 600 19px / 1.1 var(--font-display);
@@ -175,20 +132,16 @@ body[data-layout] .preset-grid small {
   gap: 0 20px;
   margin-top: 22px;
 }
+body[data-layout] .preset-shelf {
+  border: 0;
+  padding: 0;
+}
 .ux-collection .filter-difficulty {
   margin: 0;
 }
 .ux-collection .filter-tag {
   grid-column: 1 / -1;
   margin-top: 16px;
-}
-body[data-layout] .filter-tag .filter-option span {
-  background: transparent;
-}
-body[data-layout] .filter-tag .filter-option input:checked + span {
-  background: var(--field);
-  color: var(--green);
-  border-color: var(--green);
 }
 
 .ux-collection #catalog-results {
@@ -213,23 +166,6 @@ body[data-layout] .ux-collection .preset-grid a {
   min-height: 0;
   background: var(--field);
   transition: border-color 0.15s;
-}
-body[data-layout] .ux-collection .preset-grid a:nth-child(3n + 2) {
-  background: var(--sheet-blue);
-}
-body[data-layout] .ux-collection .preset-grid a:nth-child(3n) {
-  background: var(--sheet-clay);
-}
-body[data-layout] .ux-collection .preset-grid a:hover,
-body[data-layout] .ux-collection .preset-grid a:focus-visible {
-  border-color: var(--green);
-}
-body[data-layout] .ux-collection .preset-grid canvas {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  max-height: none;
-  align-self: stretch;
 }
 .gallery-group {
   display: grid;
@@ -270,6 +206,13 @@ body[data-layout] .ux-collection .gallery-feature a {
 .gallery-feature canvas {
   grid-row: 2;
 }
+body[data-layout] .ux-collection .preset-grid canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  align-self: stretch;
+}
 body[data-layout] .ux-collection .gallery-feature b {
   font-size: clamp(29px, 3.8vw, 54px);
 }
@@ -286,9 +229,6 @@ body[data-layout] .ux-collection .gallery-feature b {
 .ux-rail .shelf-heading {
   margin: 0 0 19px;
 }
-.ux-rail .shelf-heading h2 {
-  font-size: 25px;
-}
 body[data-layout] .ux-rail .preset-grid {
   grid-template-columns: 1fr;
   gap: 0;
@@ -303,6 +243,16 @@ body[data-layout] .ux-rail .preset-grid a {
   border-bottom-color: var(--line);
   border-radius: 0;
   background: transparent;
+}
+body[data-layout] .ux-collection .preset-grid a:hover,
+body[data-layout] .ux-collection .preset-grid a:focus-visible {
+  border-color: var(--green);
+}
+body[data-layout] .ux-collection .preset-grid a:nth-child(3n) {
+  background: var(--sheet-clay);
+}
+body[data-layout] .ux-collection .preset-grid a:nth-child(3n + 2) {
+  background: var(--sheet-blue);
 }
 body[data-layout] .ux-rail .preset-grid a[aria-current="true"] {
   background: var(--field);
@@ -332,10 +282,6 @@ body[data-layout] .ux-rail .preset-grid canvas {
   flex-wrap: wrap;
   font-size: 14px;
   color: var(--lo);
-}
-.ux-facts span + span {
-  border-left: 1px solid var(--line);
-  padding-left: 15px;
 }
 .ux-model {
   position: relative;
@@ -379,6 +325,15 @@ body[data-layout] .ux-rail .preset-grid canvas {
 .ux-nav-link:hover {
   text-decoration-color: var(--ink);
 }
+body[data-layout] .ux-nav-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--line);
+}
 .ux-button {
   display: inline-flex;
   justify-content: center;
@@ -419,6 +374,9 @@ body[data-layout] .ux-rail .preset-grid canvas {
   letter-spacing: -0.045em;
   margin-top: 4px;
 }
+.ux-rail .shelf-heading h2 {
+  font-size: 25px;
+}
 .ux-readout p:not(:empty) {
   font-size: 15px;
   max-width: 48ch;
@@ -444,12 +402,6 @@ body[data-layout] .ux-rail .preset-grid canvas {
 .ux-sequence summary {
   font-weight: 550;
 }
-.ux-sequence summary span {
-  color: var(--lo);
-  font-weight: 400;
-  font-size: 13px;
-  margin-left: 12px;
-}
 .ux-sequence ol {
   list-style: none;
   position: relative;
@@ -472,6 +424,26 @@ body[data-layout] .ux-rail .preset-grid canvas {
   border-top: 1px solid var(--line);
   padding: 8px;
   font: 400 13px / 1.35 var(--font-sans);
+}
+body[data-layout] .catalog-count button,
+body[data-layout] .catalog-pager button {
+  min-height: 44px;
+  min-width: 44px;
+  font: inherit;
+}
+body[data-layout] .catalog-pager button {
+  background: var(--sheet);
+  font: 20px / 1 var(--font-display);
+}
+body[data-layout] .catalog-count button {
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+body[data-layout] button:disabled {
+  cursor: default;
 }
 .ux-sequence li button[aria-current="step"] {
   background: var(--field);
@@ -496,6 +468,27 @@ body[data-layout] .ux-rail .preset-grid canvas {
 .ux-credit span {
   margin-left: 4px;
 }
+.ux-sequence summary span {
+  color: var(--lo);
+  font-weight: 400;
+  font-size: 13px;
+  margin-left: 12px;
+}
+.ux-facts span + span {
+  border-left: 1px solid var(--line);
+  padding-left: 15px;
+}
+body[data-layout] .preset-grid a span {
+  min-width: 0;
+}
+body[data-layout] .filter-tag .filter-option span {
+  background: transparent;
+}
+body[data-layout] .filter-tag .filter-option input:checked + span {
+  background: var(--field);
+  color: var(--green);
+  border-color: var(--green);
+}
 .ux-sources .notation {
   margin: 0;
   padding: 0;
@@ -518,6 +511,13 @@ body[data-layout] .ux-rail .preset-grid canvas {
 }
 .ux-manual-copy h1 {
   font-size: clamp(52px, 7vw, 100px);
+}
+body[data-layout] h1 {
+  font-size: clamp(44px, 5.6vw, 82px);
+  font-weight: 620;
+  letter-spacing: -0.065em;
+  line-height: 1.04;
+  overflow-wrap: anywhere;
 }
 .ux-manual-copy .ux-dock {
   margin-top: auto;
@@ -584,25 +584,9 @@ body[data-layout] .ux-rail .preset-grid canvas {
   .ux-collection .filter-difficulty {
     margin-top: 12px;
   }
-  .ux-collection .filter-tag .filter-options {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .ux-collection .filter-tag .filter-option span {
-    width: 100%;
-    padding-inline: 3px;
-    font-size: clamp(12px, 3.55vw, 13px);
-  }
-  .ux-collection .filter-tag .filter-option span::before {
-    width: 0.75em;
-    margin-right: 3px;
-  }
   body[data-layout] .ux-collection .preset-grid {
     --tile-height: clamp(164px, 40vw, 216px);
     --tile-gap: 9px;
-  }
-  body[data-layout] .ux-collection .preset-grid a {
-    padding: 12px;
   }
   .gallery-group {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -619,11 +603,6 @@ body[data-layout] .ux-rail .preset-grid canvas {
   .feature-right .gallery-feature {
     grid-column: 2;
   }
-  body[data-layout] .ux-collection .gallery-mosaic > a {
-    grid-template: auto / minmax(32px, 0.8fr) minmax(0, 1.2fr);
-    align-items: center;
-    padding: 6px;
-  }
   body[data-layout] .ux-collection .gallery-mosaic > a b {
     font-size: clamp(14px, 3.5vw, 19px);
   }
@@ -634,12 +613,20 @@ body[data-layout] .ux-rail .preset-grid canvas {
   .gallery-remainder {
     grid-auto-flow: row;
   }
+  .gallery-remainder[data-count="3"] > a:first-child {
+    grid-row: span 2;
+  }
+  body[data-layout] .ux-collection .preset-grid a {
+    padding: 12px;
+  }
   body[data-layout] .ux-collection .gallery-remainder > a {
     aspect-ratio: auto;
     min-height: 0;
   }
-  .gallery-remainder[data-count="3"] > a:first-child {
-    grid-row: span 2;
+  body[data-layout] .ux-collection .gallery-mosaic > a {
+    grid-template: auto / minmax(32px, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+    padding: 6px;
   }
   .gallery-remainder[data-count="1"] {
     grid-template-columns: 1fr;
@@ -658,13 +645,6 @@ body[data-layout] .ux-rail .preset-grid canvas {
   }
   .ux-manual-copy {
     display: contents;
-  }
-  .ux-manual-copy .ux-title {
-    grid-row: 1;
-  }
-  .ux-manual-copy .ux-dock {
-    grid-row: 3;
-    padding: 16px 0;
   }
   .ux-manual-copy .ux-actions {
     margin-top: 12px;
@@ -690,6 +670,9 @@ body[data-layout] .ux-rail .preset-grid canvas {
   .ux-title {
     margin-bottom: 13px;
   }
+  .ux-manual-copy .ux-title {
+    grid-row: 1;
+  }
   .ux-facts {
     gap: 6px 10px;
   }
@@ -699,6 +682,10 @@ body[data-layout] .ux-rail .preset-grid canvas {
   .ux-dock {
     flex-wrap: wrap;
     gap: 10px;
+  }
+  .ux-manual-copy .ux-dock {
+    grid-row: 3;
+    padding: 16px 0;
   }
   .ux-dock:not([data-overview]) .ux-readout {
     flex-basis: 100%;

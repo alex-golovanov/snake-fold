@@ -7,13 +7,13 @@ import swan from "./assets/swan.json";
 
 declare const REFERENCE_PHOTO: string;
 
-import { type Layer, meshComparison } from "./mesh-comparison";
 import {
   readLayout,
   renderLayout,
   revealCurrentFold,
   updateLayoutStep,
 } from "./layouts";
+import { type Layer, meshComparison } from "./mesh-comparison";
 import { drawSnake } from "./model";
 import { bindOrbit, orientation, restingSwan } from "./orbit";
 import {
@@ -28,9 +28,32 @@ import {
 } from "./presets";
 import { openStudy, studyPanel } from "./solid-study";
 
-const main = document.querySelector("main")!;
-const mode = document.body.dataset.direction!;
+function playerRoot() {
+  const el = document.querySelector("main");
+  if (!el) throw Error("The player requires a main element.");
+  return el;
+}
+const main = playerRoot();
+const mode = document.body.dataset.direction;
 const params = new URL(location.href).searchParams;
+for (const link of document.querySelectorAll<HTMLAnchorElement>("header a")) {
+  const url = new URL(link.href);
+  for (const key of [
+    "preview",
+    "preset",
+    "figure",
+    "study",
+    "subject",
+    "wedges",
+    "q",
+    "tag",
+    "difficulty",
+    "page",
+  ]) {
+    for (const value of params.getAll(key)) url.searchParams.append(key, value);
+  }
+  link.href = url.href;
+}
 const showSwan = params.get("subject") === "swan";
 const preset =
   mode === "studio" || mode === "guide" ? selectedPreset(params) : undefined;
@@ -41,7 +64,10 @@ const study =
   (mode === "studio" || mode === "guide") &&
   !["seahorse", "swan"].includes(params.get("subject") ?? "")
     ? openStudy(
-        params.get("figure") === "cobra-scan" ? "cobra" : params.get("figure"),
+        params.get("study") ??
+          (params.get("figure") === "cobra-scan"
+            ? "cobra"
+            : params.get("figure")),
         params.get("wedges"),
       )
     : null;
@@ -148,8 +174,10 @@ function paint() {
   for (const canvas of main.querySelectorAll<HTMLCanvasElement>(
     "canvas[data-len]",
   )) {
-    const n = Number(canvas.dataset.len),
-      f = figs.find((x) => x.length === n)!;
+    const n = Number(canvas.dataset.len);
+    const f = figs.find((x) => x.length === n);
+    const camera = cameras.get(n);
+    if (!f || !camera) continue;
     const mark = n === fig.length ? t : f.moves.length;
     const active =
       n === fig.length &&
@@ -171,7 +199,7 @@ function paint() {
         );
         comparison(
           poses,
-          cameras.get(n)!,
+          camera,
           active,
           layer,
           mark === f.moves.length,
@@ -190,7 +218,7 @@ function paint() {
         // A canvas with a WebGL context cannot provide a 2D context.
         const replacement = canvas.cloneNode(false) as HTMLCanvasElement;
         canvas.replaceWith(replacement);
-        bindOrbit(replacement, cameras.get(n)!, paint);
+        bindOrbit(replacement, camera, paint);
         paint();
         return;
       }
@@ -200,7 +228,7 @@ function paint() {
         p.origin.applyMatrix4(study.rotation);
         for (const axis of [p.x, p.y, p.z]) axis.applyMatrix4(study.rotation);
       }
-    drawSnake(canvas, poses, cameras.get(n)!, {
+    drawSnake(canvas, poses, camera, {
       active,
       markHinge: Boolean(preset),
     });
@@ -212,15 +240,17 @@ function details() {
   const base = main.querySelector<HTMLButtonElement>('[data-view="base"]');
   if (base) base.disabled = step !== fig.moves.length;
   const m = fig.moves[Math.max(0, step - 1)];
-  if (byId("count"))
-    byId("count")!.textContent =
+  const count = byId("count");
+  if (count)
+    count.textContent =
       step === fig.moves.length
         ? "Finished figure"
         : step === 0
           ? "Straight starting position"
           : `Fold ${step} of ${fig.moves.length}`;
-  if (byId("instruction"))
-    byId("instruction")!.textContent =
+  const instruction = byId("instruction");
+  if (instruction)
+    instruction.textContent =
       step === 0
         ? "Start with a straight snake. Count wedges from the held end."
         : preset && !inspecting
@@ -238,17 +268,20 @@ function details() {
           "°"
         : "";
 
-  if (byId("guide-count"))
-    byId("guide-count")!.textContent =
+  const guideCount = byId("guide-count");
+  if (guideCount)
+    guideCount.textContent =
       step === 0
-        ? subject + " · " + fig.moves.length + " folds"
+        ? `${subject} · ${fig.moves.length} folds`
         : `${subject} · Fold ${step} of ${fig.moves.length}`;
-  if (byId("guide-title")) {
-    byId("guide-title")!.innerHTML =
+  const guideTitle = byId("guide-title");
+  const guideCopy = byId("guide-copy");
+  if (guideTitle && guideCopy) {
+    guideTitle.innerHTML =
       step === 0
         ? "Straighten the snake."
-        : "Hold <span>wedge " + m.joint + ".</span>";
-    byId("guide-copy")!.textContent =
+        : `Hold <span>wedge ${m.joint}.</span>`;
+    guideCopy.textContent =
       step === 0
         ? "Count from the held end. Advance one fold to begin."
         : (preset
@@ -317,7 +350,7 @@ function render() {
       ?.addEventListener("toggle", revealCurrentFold);
   } else if (mode === "studio" && preset) {
     const sourceLabel = preset.credit
-      ? "Fold by " + preset.credit
+      ? `Fold by ${preset.credit}`
       : "Wolter collection";
     const sequence =
       '<div class="move-strip" role="group" aria-label="Jump to a bend">' +
@@ -349,7 +382,7 @@ function render() {
       fig.moves.length +
       " bends</p></div><span>" +
       escapeText(preset.tags.join(" · ")) +
-      (level === "Unrated" ? "" : " · " + level) +
+      (level === "Unrated" ? "" : ` · ${level}`) +
       "</span></div>" +
       stage(fig.length, subject) +
       bar +
@@ -372,7 +405,7 @@ function render() {
         ? "Rotate the finished figure or replay it from a straight snake."
         : "Match a reference silhouette, then learn the folds.") +
       '</p></div></div><div class="work">' +
-      stage(fig.length, subject + " · " + fig.length + " wedges") +
+      stage(fig.length, `${subject} · ${fig.length} wedges`) +
       '<aside class="side">' +
       referencePanel() +
       (study
@@ -405,7 +438,7 @@ function render() {
             '"><b>Fold ' +
             (i + 1) +
             "</b>" +
-            (preset ? preset.codes[i] + " · Joint " : "Wedge ") +
+            (preset ? `${preset.codes[i]} · Joint ` : "Wedge ") +
             m.joint +
             "</button>",
         )
@@ -421,7 +454,8 @@ function render() {
       '</strong></span></div></div><div class="compare">' +
       [24, 48]
         .map((n) => {
-          const f = studies.find((x) => x.length === n)!;
+          const f = studies.find((x) => x.length === n);
+          if (!f) throw Error(`Missing archived study for ${n} wedges.`);
           return (
             '<article class="' +
             (fig === f ? "focused" : "") +
@@ -544,7 +578,9 @@ main.addEventListener("click", (event) => {
   }
   if (button.dataset.size) {
     stop();
-    fig = figs.find((f) => f.length === Number(button.dataset.size))!;
+    const selected = figs.find((f) => f.length === Number(button.dataset.size));
+    if (!selected) return;
+    fig = selected;
     step = t = fig.moves.length;
     render();
     return;
@@ -603,7 +639,8 @@ function attachOrbit() {
     "canvas[data-len]",
   )) {
     const n = Number(c.dataset.len);
-    bindOrbit(c, cameras.get(n)!, paint);
+    const camera = cameras.get(n);
+    if (camera) bindOrbit(c, camera, paint);
   }
 }
 new ResizeObserver(() => {

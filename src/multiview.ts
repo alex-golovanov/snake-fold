@@ -91,7 +91,7 @@ function validate(target: SolidTarget) {
           /^[0-9a-f]+$/i.test(row),
       )
     )
-      throw Error("Invalid registered " + name + " view.");
+      throw Error(`Invalid registered ${name} view.`);
   }
   if (
     target.solid !== undefined &&
@@ -254,7 +254,7 @@ export function solveViews(
         throw Error("Invalid volume sample.");
       const id = idOf(x, y, z, dimensions);
       if (interior.has(id)) throw Error("Duplicate volume sample.");
-      const bits = BigInt("0x" + hex);
+      const bits = BigInt(`0x${hex}`);
       interior.set(id, bits);
       volumeSize += population(bits);
     }
