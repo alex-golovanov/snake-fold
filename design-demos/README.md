@@ -2,7 +2,7 @@
 
 Open the index to compare the three interactive drafts. The alternate compositions are under the three sketches disclosure. The main links use System mode. Add `?preview=dark` for a dark review from first paint. The draft shell reads a same-origin host’s explicit `data-theme` when embedded.
 
-Run `./node_modules/.bin/bun design-demos/build.ts` from the repository root, then `./node_modules/.bin/bun design-demos/serve.ts`. Open http://127.0.0.1:4387/. The loopback server runs until its process exits. Each full draft embeds its fonts, styles, geometry and controls and can also be viewed separately offline.
+Run `./node_modules/.bin/bun design-demos/build.ts` from the repository root, then `./node_modules/.bin/bun design-demos/serve.ts`. Open http://127.0.0.1:4387/. The loopback server runs until its process exits. Each draft embeds its fonts, styles, fold geometry and controls. The optional cobra comparison loads the original SAM mesh from the adjacent `cobra-sam-v1.glb` on the same origin. Use `?figure=cobra` in the studio to compare the four lengths.
 
 Fold studio and Fold guide run the registered-view solver on opening. Choose Duck, Swan, Hollow ball or Diamond ring in the studio, then open the guide for the same figure. Each reference-view button rotates the current model. The player draws the engine’s triangular prisms with a CPU canvas renderer and highlights the held wedge. These are design prototypes. See [Folding against a 3D target](../docs/multiview.md) for running the solver on closed OBJ meshes or structured data.
 

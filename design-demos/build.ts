@@ -1,10 +1,14 @@
-import { mkdir } from "node:fs/promises";
+import { copyFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { maskSvg, thumb } from "./thumb";
 
 const dir = import.meta.dir,
   dist = join(dir, "build");
 await mkdir(dist, { recursive: true });
+await copyFile(
+  join(dir, "../examples/cobra-conversion/cobra-sam-v1.glb"),
+  join(dist, "cobra-sam-v1.glb"),
+);
 const result = await Bun.build({
   entrypoints: [join(dir, "player.ts")],
   target: "browser",
@@ -82,7 +86,7 @@ function page(title: string, mode: string, body: string, script: string) {
     body +
     '</main><script type="module">' +
     script.replaceAll("</script", "<\\/script") +
-    '</script><script>for(const a of document.querySelectorAll("header a[href$=\'.html\']")){const params=new URLSearchParams(location.search);const href=new URL(a.href);if(["swan","seahorse"].includes(params.get("subject")))href.searchParams.set("subject",params.get("subject"));if(["duck","swan","swan-long","ring","ball"].includes(params.get("figure")))href.searchParams.set("figure",params.get("figure"));if(preview==="dark")href.searchParams.set("preview","dark");a.href=href;}if(preview==="dark")document.querySelectorAll("main a[href$=\'.html\']").forEach(a=>a.search="?preview=dark")</script></body></html>'
+    '</script><script>for(const a of document.querySelectorAll("header a[href$=\'.html\']")){const params=new URLSearchParams(location.search);const href=new URL(a.href);if(["swan","seahorse"].includes(params.get("subject")))href.searchParams.set("subject",params.get("subject"));if(["duck","swan","swan-long","ring","ball","cobra"].includes(params.get("figure")))href.searchParams.set("figure",params.get("figure"));if(href.searchParams.get("figure")==="cobra"&&params.has("wedges"))href.searchParams.set("wedges",params.get("wedges"));if(preview==="dark")href.searchParams.set("preview","dark");a.href=href;}if(preview==="dark")document.querySelectorAll("main a[href$=\'.html\']").forEach(a=>a.search="?preview=dark")</script></body></html>'
   );
 }
 for (const [id, title] of names)

@@ -1,3 +1,5 @@
+import { Matrix4 } from "three";
+import cobra from "../examples/cobra-conversion/folds.json";
 import ball from "../examples/multiview/ball.json";
 import duck from "../examples/multiview/duck.json";
 import ring from "../examples/multiview/ring.json";
@@ -44,7 +46,32 @@ const subjects = {
     pitch: 0.26,
   },
 };
-export function openStudy(id: string | null) {
+export function openStudy(id: string | null, wedges?: string | null) {
+  if (id === "cobra") {
+    const fit =
+      cobra.solutions.find((s) => s.length === Number(wedges)) ??
+      cobra.solutions.reduce((a, b) => (a.quality > b.quality ? a : b));
+    const { front, side, top } = fit.scores;
+    return {
+      key: "cobra",
+      name: "Cobra",
+      longNeck: false,
+      fit,
+      bounds: cobra.bounds,
+      target: cobra.target,
+      scores: fit.scores,
+      rotation: new Matrix4().extractRotation(
+        new Matrix4().fromArray(fit.transform),
+      ),
+      figure: {
+        length: fit.length,
+        moves: fit.moves,
+        angle: 0,
+        view: { yaw: -0.32, pitch: 0.48 },
+        score: Math.min(front, side, top),
+      },
+    };
+  }
   const longNeck = id === "swan-long";
   const key = longNeck
     ? "swan"
@@ -125,7 +152,7 @@ export function studyPanel(study: Study) {
     url.searchParams.set("figure", id);
     return url.pathname + url.search;
   }
-  const links = Object.entries(subjects)
+  const links = Object.entries({ ...subjects, cobra: { name: "Cobra" } })
     .map(([id, s]) => {
       return (
         '<a class="btn" ' +
@@ -154,6 +181,7 @@ export function studyPanel(study: Study) {
         ) +
         "<span>" +
         key +
+        (study.fit ? " " + Math.round(100 * study.scores[key]) + "%" : "") +
         "</span></button>",
     )
     .join("");
@@ -167,14 +195,37 @@ export function studyPanel(study: Study) {
     '<div class="study-subjects">' +
     links +
     "</div>" +
-    (study.key === "ball"
-      ? '<p class="small">Six square faces and twelve beveled edges around an empty center. The search fits the full solid.</p>'
-      : study.key === "ring"
-        ? '<p class="small">Target defined by two concentric diamonds and a fixed thickness.</p>'
-        : study.key === "swan"
-          ? study.longNeck
-            ? `<p class="small">The neck rises straight from the breast to a short bill. <a href="${figureHref("swan")}">View the single-wedge variation</a></p>`
-            : `<p class="small">One wedge moves from beneath the body to the bill. <a href="${figureHref("swan-long")}">Try the longer neck</a></p>`
-          : '<p class="small">Reference geometry from a documented 24-wedge fold. <a href="https://thomas-wolter.de/rubik_manuals_en.html" target="_blank" rel="noreferrer">Folding manual catalog</a></p>')
+    (study.fit
+      ? '<div class="study-subjects" aria-label="Snake length">' +
+        cobra.solutions
+          .map((s) => {
+            const u = new URL(figureHref("cobra"), location.href);
+            u.searchParams.set("wedges", String(s.length));
+            return (
+              '<a class="btn" ' +
+              (s.length === study.figure.length ? 'aria-current="true"' : "") +
+              ' href="' +
+              u.pathname +
+              u.search +
+              '">' +
+              s.length +
+              " wedges</a>"
+            );
+          })
+          .join("") +
+        '</div><p class="small" role="status" id="mesh-status"></p><p class="small">3D overlap is ' +
+        Math.round(100 * study.fit.scores.volume) +
+        "% against the filled target and " +
+        Math.round(100 * study.fit.nativeVolume) +
+        "% against the original scan occupancy. Overlay shows the original mesh in amber.</p>"
+      : study.key === "ball"
+        ? '<p class="small">Six square faces and twelve beveled edges around an empty center. The search fits the full solid.</p>'
+        : study.key === "ring"
+          ? '<p class="small">Target defined by two concentric diamonds and a fixed thickness.</p>'
+          : study.key === "swan"
+            ? study.longNeck
+              ? `<p class="small">The neck rises straight from the breast to a short bill. <a href="${figureHref("swan")}">View the single-wedge variation</a></p>`
+              : `<p class="small">One wedge moves from beneath the body to the bill. <a href="${figureHref("swan-long")}">Try the longer neck</a></p>`
+            : '<p class="small">Reference geometry from a documented 24-wedge fold. <a href="https://thomas-wolter.de/rubik_manuals_en.html" target="_blank" rel="noreferrer">Folding manual catalog</a></p>')
   );
 }
