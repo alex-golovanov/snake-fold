@@ -109,10 +109,32 @@ function presetCard(p: Preset, selected: Preset, design: string | undefined) {
 
 function galleryGroups(cards: string[]) {
   const groups = [];
+  const row = (tiles: string[]) =>
+    `<div class="gallery-row">${tiles.join("")}</div>`;
   for (let i = 0; i < cards.length; i += 8) {
     const group = cards.slice(i, i + 8);
+    if (group.length < 8) {
+      // Balance the two closing rows when there are more than four results.
+      const split =
+        group.length <= 4 ? group.length : Math.ceil(group.length / 2);
+      groups.push(
+        `<div class="gallery-group gallery-remainder" data-count="${group.length}">${row(group.slice(0, split))}${split < group.length ? row(group.slice(split)) : ""}</div>`,
+      );
+      break;
+    }
+    const [feature, ...others] = group;
+    const right = i % 16 === 8;
+    const peers = right ? others.slice(3) : others.slice(0, 4);
+    // Keep links in visual reading order, including the right-hand feature.
+    peers.splice(
+      right ? 2 : 0,
+      0,
+      `<div class="gallery-feature">${feature}</div>`,
+    );
+    const mosaic = `<div class="gallery-mosaic${right ? " feature-right" : ""}">${peers.join("")}</div>`;
+    const regular = row(right ? others.slice(0, 3) : others.slice(4));
     groups.push(
-      `<div class="gallery-group ${group.length === 8 ? "gallery-eight" : "gallery-remainder"}">${group.join("")}</div>`,
+      `<div class="gallery-group gallery-eight">${right ? regular + mosaic : mosaic + regular}</div>`,
     );
   }
   return groups.join("");

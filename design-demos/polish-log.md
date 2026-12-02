@@ -12,7 +12,7 @@ The other sketches explored a category index, an always-open thumbnail drawer an
 
 ## Alignment and interaction
 
-Alex selected Gallery as the starting view. Groups of eight mix double-size and wide tiles. Partial groups share the available row width as the tag selection, search, or page changes. The current gallery uses a difficulty switch and multi-select tags. The Workbench and Folding Manual images above show the earlier review drafts.
+Alex selected Gallery as the starting view. Cobra leads from the upper left and Turtle anchors the lower right. Each feature sits next to four standard cards. The other shapes share equal-width rows. Phones use two columns, and filtering or paging balances the remaining cards. The current gallery uses a difficulty switch and multi-select tags. The Workbench and Folding Manual images above show the earlier review drafts.
 
 The previous filters used browser-drawn arrows beside padded select text. The shared select now reserves its own trailing space, draws one centered chevron and keeps a native picker and keyboard interaction. The narrow workbench initially cut off the category label, so its label and control now share a row with room for the category name. A mobile screenshot also showed the brand touching the top edge while the navigation sat lower. Both align to the center of the header.
 
