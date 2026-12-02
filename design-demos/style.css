@@ -450,7 +450,7 @@ button:disabled {
     width: 92vw;
   }
   header {
-    align-items: flex-start;
+    align-items: center;
     flex-wrap: wrap;
     padding-top: 12px;
   }
@@ -615,6 +615,11 @@ button:disabled {
 .catalog-filters {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0;}
 .catalog-filters label {font-size:12px;color:var(--muted);}
 .catalog-filters select {display:block;margin-top:3px;font-size:13px;}
+.catalog-filters label {min-width:0;}
+.select-frame {position:relative;display:block;margin-top:4px;}
+.catalog-filters .select-frame select {appearance:none;margin:0;height:44px;padding:0 36px 0 12px;line-height:normal;}
+.select-frame::after {content:"";position:absolute;right:13px;top:50%;width:12px;height:8px;transform:translateY(-50%);background:currentColor;clip-path:polygon(0 18%,10% 0,50% 67%,90% 0,100% 18%,50% 100%);pointer-events:none;}
+@media(forced-colors:active){.catalog-filters .select-frame select{appearance:auto;padding-inline-end:6px;}.select-frame::after{display:none;}}
 .catalog-count {margin:12px 0 7px;min-height:20px;}
 .catalog-count button,.catalog-pager button {background:var(--stage);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:4px 8px;cursor:pointer;}
 .catalog-pager {margin:8px 0;}

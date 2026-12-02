@@ -13,3 +13,7 @@ Run the solver on decoded RGBA pixels with `bun scripts/solve-rgba.ts <width> <h
 ```sh
 ffmpeg -v error -i design-demos/assets/reef2027.jpg -f rawvideo -pix_fmt rgba pipe:1 | ./node_modules/.bin/bun scripts/solve-rgba.ts 1160 1692
 ```
+
+## Catalog interface studies
+
+Open `studio.html?layout=gallery` to browse the plates, `studio.html?layout=workbench` for the two-pane studio, or `studio.html?layout=manual&panel=figure&preset=cobra&step=13` to try a numbered instruction. Each study works with all catalog figures. The ordinary studio also uses the corrected select alignment. [Design references and screenshots](polish-log.md)

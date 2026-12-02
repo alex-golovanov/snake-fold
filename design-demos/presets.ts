@@ -66,7 +66,7 @@ function selectFilter(
   return (
     "<label>" +
     label +
-    '<select data-filter="' +
+    '<span class="select-frame"><select data-filter="' +
     key +
     '"><option value="">' +
     all +
@@ -81,13 +81,16 @@ function selectFilter(
           "</option>",
       )
       .join("") +
-    "</select></label>"
+    "</select></span></label>"
   );
 }
-export function presetShelf() {
+export function presetShelf(heading = "Shape library") {
   const q = new URLSearchParams(location.search);
   return (
-    '<aside class="preset-shelf"><div class="shelf-heading"><h2>Shape library</h2></div>' +
+    '<section class="preset-shelf" aria-label="Shape library">' +
+    (heading
+      ? '<div class="shelf-heading"><h2>' + heading + "</h2></div>"
+      : "") +
     '<label class="catalog-search"><span class="sr-only">Search shapes or creators</span><input type="search" data-filter="q" placeholder="Search shapes or creators" value="' +
     escapeText(q.get("q") ?? "") +
     '"></label>' +
@@ -99,12 +102,17 @@ export function presetShelf() {
       q.get("difficulty") ?? "",
       "All levels",
     ) +
-    selectFilter("Tag", "tag", tags, q.get("tag") ?? "", "All tags") +
+    selectFilter(
+      "Category",
+      "tag",
+      tags,
+      q.get("tag") ?? "",
+      "All categories",
+    ) +
     "</div>" +
-    '<div id="catalog-results"></div></aside>'
+    '<div id="catalog-results"></div></section>'
   );
 }
-const pageSize = 8;
 export function showCatalog(root: HTMLElement, selected: Preset) {
   const area = root.querySelector<HTMLElement>("#catalog-results");
   if (!area) return;
@@ -117,6 +125,9 @@ export function showCatalog(root: HTMLElement, selected: Preset) {
       q.get("tag") ?? "",
     ),
   );
+  const design = document.body.dataset.layout;
+  const gallery = design && document.body.dataset.panel === "library";
+  const pageSize = design === "gallery" || design === "manual" ? 16 : 8;
   const pages = Math.ceil(items.length / pageSize);
   const page = Math.min(
     pages || 1,
@@ -133,24 +144,39 @@ export function showCatalog(root: HTMLElement, selected: Preset) {
     (filtered ? "<button data-clear-filters>Clear filters</button>" : "") +
     "</div>" +
     (results.length
-      ? '<nav class="preset-grid" aria-label="Shape presets">' +
+      ? '<nav class="preset-grid" aria-label="Shape presets"' +
+        (gallery && page === 1 && !filtered ? " data-feature-first" : "") +
+        ">" +
         results
           .map((p) => {
             const level = difficulty(p.collection);
             const meta =
               p.credit ??
               (level === "Unrated" ? collectionNames[p.collection] : level);
+            const target = new URL(
+              presetHref("studio.html", p.id, location.search),
+              location.href,
+            );
+            if (design) {
+              target.searchParams.set("panel", "figure");
+              target.searchParams.delete("step");
+            }
             return (
               '<a href="' +
-              escapeText(presetHref("studio.html", p.id, location.search)) +
+              escapeText(target.pathname + target.search) +
               '"' +
-              (selected.id === p.id ? ' aria-current="true"' : "") +
+              (selected.id === p.id &&
+              (!design || document.body.dataset.panel === "figure")
+                ? ' aria-current="true"'
+                : "") +
               '><canvas data-thumb="' +
               p.id +
               '" aria-hidden="true"></canvas><span><b>' +
               escapeText(p.name) +
               "</b><small>" +
-              escapeText(meta) +
+              escapeText(
+                design ? p.tags[0] + " · " + p.steps.length + " folds" : meta,
+              ) +
               "</small></span></a>"
             );
           })
@@ -204,6 +230,11 @@ export function updateCatalog(
     a.href = to.href;
   }
   showCatalog(root, p);
+  if (key === "page" && document.body.dataset.layout) {
+    root.querySelector<HTMLAnchorElement>(".preset-grid a")?.focus();
+  }
+  if (key === "clear")
+    root.querySelector<HTMLInputElement>('[data-filter="q"]')?.focus();
 }
 export function paintThumbnails(root: HTMLElement) {
   for (const canvas of root.querySelectorAll<HTMLCanvasElement>(
@@ -218,7 +249,7 @@ export function paintThumbnails(root: HTMLElement) {
       );
   }
 }
-export function notationDetails(p: Preset) {
+export function routeNotes(p: Preset) {
   const notes: string[] = [];
   if (p.route === "reordered")
     notes.push(
@@ -238,12 +269,15 @@ export function notationDetails(p: Preset) {
       "The source instruction " + token + " " + reason + ". Playback skips it.",
     );
   }
+  return notes.length
+    ? '<p class="route-note">' + escapeText(notes.join(" ")) + "</p>"
+    : "";
+}
+export function notationDetails(p: Preset, includeNotes = true) {
   return (
     '<details class="notation"><summary>Published notation</summary><p>Count wedges 1–24 from the held end. Catalog pieces 1, 2 and 3 correspond to wedges 1, 3 and 5. L picks the joint immediately before that wedge and R the one after it. The last digit is its setting in quarter turns from straight. For example, 2L3 selects joint 2 between wedges 2 and 3.</p><code>' +
     escapeText(p.notation.replaceAll("-", " · ")) +
     "</code></details>" +
-    (notes.length
-      ? '<p class="route-note">' + escapeText(notes.join(" ")) + "</p>"
-      : "")
+    (includeNotes ? routeNotes(p) : "")
   );
 }

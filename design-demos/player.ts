@@ -8,6 +8,12 @@ import swan from "./assets/swan.json";
 declare const REFERENCE_PHOTO: string;
 
 import { type Layer, meshComparison } from "./mesh-comparison";
+import {
+  readLayout,
+  renderLayout,
+  revealCurrentFold,
+  updateLayoutStep,
+} from "./layouts";
 import { drawSnake } from "./model";
 import { bindOrbit, orientation, restingSwan } from "./orbit";
 import {
@@ -28,6 +34,8 @@ const params = new URL(location.href).searchParams;
 const showSwan = params.get("subject") === "swan";
 const preset =
   mode === "studio" || mode === "guide" ? selectedPreset(params) : undefined;
+const layout =
+  mode === "studio" && preset ? readLayout(params.get("layout")) : undefined;
 const study =
   !preset &&
   (mode === "studio" || mode === "guide") &&
@@ -65,6 +73,17 @@ let step =
     : fig.moves.length;
 let t = step;
 let inspecting = mode === "guide";
+if (layout && params.get("panel") !== "library" && params.has("step")) {
+  const initial = Number(params.get("step"));
+  if (
+    Number.isInteger(initial) &&
+    initial >= 0 &&
+    initial <= fig.moves.length
+  ) {
+    step = t = initial;
+    inspecting = true;
+  }
+}
 let frame = 0,
   playing = false,
   animating = false;
@@ -133,7 +152,8 @@ function paint() {
       f = figs.find((x) => x.length === n)!;
     const mark = n === fig.length ? t : f.moves.length;
     const active =
-      n === fig.length && (mark !== f.moves.length || mode === "guide")
+      n === fig.length &&
+      (mark !== f.moves.length || mode === "guide" || (layout && inspecting))
         ? mark > 0
           ? (f.moves[Math.ceil(mark) - 1]?.joint ?? 0)
           : 0
@@ -257,6 +277,23 @@ function details() {
   }
   const scrub = byId("scrub") as HTMLInputElement | null;
   if (scrub) scrub.value = String(step);
+  if (layout && preset) {
+    updateLayoutStep(preset, step, inspecting);
+    if (inspecting && document.body.dataset.panel === "figure") {
+      const url = new URL(location.href);
+      if (url.searchParams.get("step") !== String(step)) {
+        url.searchParams.set("step", String(step));
+        history.replaceState(null, "", url);
+        for (const link of document.querySelectorAll<HTMLAnchorElement>(
+          "header a",
+        )) {
+          const next = new URL(link.href);
+          next.searchParams.set("step", String(step));
+          link.href = next.href;
+        }
+      }
+    }
+  }
 }
 function render() {
   const small =
@@ -270,7 +307,12 @@ function render() {
     '</div><input id="scrub" class="scrub" aria-label="Fold position" type="range" min="0" max="' +
     fig.moves.length +
     '">';
-  if (mode === "studio" && preset) {
+  if (layout && preset) {
+    main.innerHTML = renderLayout(layout, preset);
+    main
+      .querySelector(".ux-sequence")
+      ?.addEventListener("toggle", revealCurrentFold);
+  } else if (mode === "studio" && preset) {
     const sourceLabel = preset.credit
       ? "Fold by " + preset.credit
       : "Wolter collection";
@@ -509,7 +551,19 @@ main.addEventListener("click", (event) => {
     return;
   }
   const a = button.dataset.act;
-  if (a === "play") {
+  if (layout && a === "begin") {
+    stop();
+    inspecting = true;
+    step = t = 0;
+    details();
+    paint();
+    main
+      .querySelector<HTMLButtonElement>('[data-act="next"]')
+      ?.focus({ preventScroll: true });
+  } else if (layout && a === "home-view") {
+    cameras.get(fig.length)?.copy(orientation(fig.angle, fig.view));
+    paint();
+  } else if (a === "play") {
     if (playing) {
       stop();
       step = Math.round(t);

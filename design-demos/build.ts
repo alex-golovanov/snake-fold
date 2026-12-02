@@ -29,6 +29,7 @@ const result = await Bun.build({
 if (!result.success) throw Error(result.logs.join("\n"));
 const js = await result.outputs[0].text();
 let css = await Bun.file(join(dir, "style.css")).text();
+css += await Bun.file(join(dir, "layouts.css")).text();
 for (const [file, family, extra] of [
   ["archivo", "Archivo Variable", "font-stretch:62% 125%;"],
   ["recursive", "Recursive Variable", ""],
