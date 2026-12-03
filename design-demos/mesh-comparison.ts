@@ -121,6 +121,7 @@ export function meshComparison(
     layer: Layer,
     finished: boolean,
     attempt: number,
+    zoom: number,
   ) => {
     if (layer !== "fold") load(attempt);
     chain.visible = layer !== "mesh";
@@ -160,6 +161,7 @@ export function meshComparison(
     camera.right = -camera.left;
     camera.top = half * Math.max(1, 1 / aspect);
     camera.bottom = -camera.top;
+    camera.zoom = zoom;
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
   };

@@ -22,7 +22,13 @@ export function drawSnake(
     active = 0,
     markHinge = false,
     thumbnail = false,
-  }: { active?: number; markHinge?: boolean; thumbnail?: boolean } = {},
+    zoom = 1,
+  }: {
+    active?: number;
+    markHinge?: boolean;
+    thumbnail?: boolean;
+    zoom?: number;
+  } = {},
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -79,7 +85,7 @@ export function drawSnake(
   // keep their original pivot and scale as the viewing angle changes.
   const scale = thumbnail
     ? 0.84 * Math.min(w / (x1 - x0), h / (y1 - y0))
-    : (0.44 * Math.min(w, h)) / (radius || 1);
+    : (zoom * 0.44 * Math.min(w, h)) / (radius || 1);
   const cx = thumbnail ? (x0 + x1) / 2 : 0;
   const cy = thumbnail ? (y0 + y1) / 2 : 0;
   const sx = (x: number) => w / 2 + (x - cx) * scale;

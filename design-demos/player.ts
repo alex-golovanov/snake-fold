@@ -123,6 +123,14 @@ if (
 let frame = 0,
   playing = false,
   animating = false;
+const zoomLevels = new Map<number, number>();
+function zoomBy(length: number, factor: number) {
+  zoomLevels.set(
+    length,
+    Math.min(5, Math.max(0.5, (zoomLevels.get(length) ?? 1) * factor)),
+  );
+  paint();
+}
 const cameras = new Map(
   figs.map((f) => [f.length, orientation(f.angle, f.view)]),
 );
@@ -220,6 +228,7 @@ function paint() {
           layer,
           mark === f.moves.length,
           comparisonAttempt,
+          zoomLevels.get(n) ?? 1,
         );
         continue;
       } catch {
@@ -234,7 +243,7 @@ function paint() {
         // A canvas with a WebGL context cannot provide a 2D context.
         const replacement = canvas.cloneNode(false) as HTMLCanvasElement;
         canvas.replaceWith(replacement);
-        bindOrbit(replacement, camera, paint);
+        bindOrbit(replacement, camera, paint, (factor) => zoomBy(n, factor));
         paint();
         return;
       }
@@ -247,6 +256,7 @@ function paint() {
     drawSnake(canvas, poses, camera, {
       active,
       markHinge: Boolean(preset),
+      zoom: zoomLevels.get(n) ?? 1,
     });
   }
   for (const c of main.querySelectorAll<HTMLCanvasElement>("[data-target]"))
@@ -581,9 +591,10 @@ main.addEventListener("click", (event) => {
     const view = button.dataset.view;
     const c = cameras.get(fig.length);
     if (!c) return;
-    if (view === "home")
+    if (view === "home") {
+      zoomLevels.delete(fig.length);
       c.copy(orientation(study.figure.angle, study.figure.view));
-    else if (view === "base") c.copy(restingSwan);
+    } else if (view === "base") c.copy(restingSwan);
     else
       c.copy(
         orientation(0, {
@@ -618,7 +629,10 @@ main.addEventListener("click", (event) => {
     main
       .querySelector<HTMLButtonElement>('[data-act="next"]')
       ?.focus({ preventScroll: true });
+  } else if (a === "zoom-in" || a === "zoom-out") {
+    zoomBy(fig.length, a === "zoom-in" ? 1.25 : 0.8);
   } else if (a === "home-view") {
+    zoomLevels.delete(fig.length);
     cameras.get(fig.length)?.copy(orientation(fig.angle, fig.view));
     paint();
   } else if (a === "play") {
@@ -659,7 +673,7 @@ function attachOrbit() {
   )) {
     const n = Number(c.dataset.len);
     const camera = cameras.get(n);
-    if (camera) bindOrbit(c, camera, paint);
+    if (camera) bindOrbit(c, camera, paint, (factor) => zoomBy(n, factor));
   }
 }
 new ResizeObserver(() => {

@@ -32,6 +32,16 @@ export function enableFoldingScreen(
   enter.setAttribute("aria-haspopup", "dialog");
   const expand = "M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5";
   icon(enter, "Full screen", expand);
+  for (const [action, label, path] of [
+    ["zoom-out", "Zoom out", "M5 12h14"],
+    ["zoom-in", "Zoom in", "M5 12h14 M12 5v14"],
+  ] as const) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.act = action;
+    icon(button, label, path);
+    tools.append(button);
+  }
   tools.append(reset, enter);
   let exitScreen: (() => void) | undefined;
   enter.addEventListener("click", () => {

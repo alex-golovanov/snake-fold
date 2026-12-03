@@ -44,8 +44,13 @@ export function bindOrbit(
   canvas: HTMLCanvasElement,
   camera: Quaternion,
   paint: () => void,
+  zoomBy: (factor: number) => void,
 ) {
-  let drag: { id: number; point: Vector3; x: number } | undefined;
+  const pointers = new Map<number, PointerEvent>();
+  const span = () => {
+    const [a, b] = pointers.values();
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  };
   const point = (e: PointerEvent) => {
     const rect = canvas.getBoundingClientRect();
     return trackballPoint(
@@ -56,33 +61,52 @@ export function bindOrbit(
     );
   };
   canvas.onpointerdown = (e) => {
-    if (e.button !== 0 || drag) return;
+    if (e.button !== 0 || pointers.size >= 2) return;
     canvas.setPointerCapture(e.pointerId);
-    drag = { id: e.pointerId, point: point(e), x: e.clientX };
+    pointers.set(e.pointerId, e);
   };
   canvas.onpointermove = (e) => {
-    if (drag?.id !== e.pointerId) return;
-    const next = point(e);
-    if (e.shiftKey) turn(camera, "z", (e.clientX - drag.x) * -0.012);
+    const previous = pointers.get(e.pointerId);
+    if (!previous) return;
+    const before = pointers.size === 2 ? span() : 0;
+    pointers.set(e.pointerId, e);
+    if (pointers.size === 2) {
+      const after = span();
+      if (before > 0 && after > 0) zoomBy(after / before);
+      return;
+    }
+    if (e.shiftKey) turn(camera, "z", (e.clientX - previous.clientX) * -0.012);
     else
       camera
-        .premultiply(new Quaternion().setFromUnitVectors(drag.point, next))
+        .premultiply(
+          new Quaternion().setFromUnitVectors(point(previous), point(e)),
+        )
         .normalize();
-    drag.point = next;
-    drag.x = e.clientX;
     paint();
   };
   canvas.onpointerup =
     canvas.onpointercancel =
     canvas.onlostpointercapture =
       (e) => {
-        if (e.pointerId === drag?.id) drag = undefined;
+        pointers.delete(e.pointerId);
       };
+  canvas.onwheel = (e) => {
+    e.preventDefault();
+    const unit =
+      e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+    zoomBy(Math.exp(-e.deltaY * unit * 0.002));
+  };
   canvas.onkeydown = (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const key = e.key.toLowerCase(),
       step = Math.PI / (e.shiftKey ? 180 : 12);
     switch (key) {
+      case "+":
+      case "=":
+      case "-":
+        e.preventDefault();
+        zoomBy(key === "-" ? 0.8 : 1.25);
+        return;
       case "arrowleft":
         turn(camera, "y", -step);
         break;
