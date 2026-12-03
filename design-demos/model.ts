@@ -21,12 +21,10 @@ export function drawSnake(
   {
     active = 0,
     markHinge = false,
-    thumbnail = false,
     zoom = 1,
   }: {
     active?: number;
     markHinge?: boolean;
-    thumbnail?: boolean;
     zoom?: number;
   } = {},
 ) {
@@ -81,15 +79,9 @@ export function drawSnake(
       });
     }
   }
-  // Still previews can use the figure's projected bounds. Orbit and playback
-  // keep their original pivot and scale as the viewing angle changes.
-  const scale = thumbnail
-    ? 0.84 * Math.min(w / (x1 - x0), h / (y1 - y0))
-    : (zoom * 0.44 * Math.min(w, h)) / (radius || 1);
-  const cx = thumbnail ? (x0 + x1) / 2 : 0;
-  const cy = thumbnail ? (y0 + y1) / 2 : 0;
-  const sx = (x: number) => w / 2 + (x - cx) * scale;
-  const sv = (y: number) => h / 2 - (y - cy) * scale;
+  const scale = (zoom * 0.44 * Math.min(w, h)) / (radius || 1);
+  const sx = (x: number) => w / 2 + x * scale;
+  const sv = (y: number) => h / 2 - y * scale;
   const castY = sv(y0) + Math.max(3, scale * 0.15);
   ctx.save();
   ctx.translate(sx((x0 + x1) / 2), castY);

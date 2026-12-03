@@ -18,7 +18,9 @@ import { type Layer, meshComparison } from "./mesh-comparison";
 import { drawSnake } from "./model";
 import { bindOrbit, orientation, restingSwan } from "./orbit";
 import {
+  catalogQueryKeys,
   escapeText,
+  libraryHref,
   notationDetails,
   paintThumbnails,
   presetHref,
@@ -48,10 +50,7 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>("header a")) {
     "study",
     "subject",
     "wedges",
-    "q",
-    "tag",
-    "difficulty",
-    "page",
+    ...catalogQueryKeys,
   ]) {
     for (const value of params.getAll(key)) url.searchParams.append(key, value);
   }
@@ -74,6 +73,12 @@ const study =
         params.get("wedges"),
       )
     : null;
+if (study) {
+  const library = document.createElement("a");
+  library.href = libraryHref(location.search);
+  library.textContent = "Browse shapes";
+  document.querySelector("header nav")?.append(library);
+}
 const data = showSwan ? swan : seahorse;
 const subject = preset?.name ?? study?.name ?? (showSwan ? "Swan" : "Seahorse");
 const studies: Figure[] = study ? [study.figure] : data.figures;
@@ -243,7 +248,9 @@ function paint() {
         // A canvas with a WebGL context cannot provide a 2D context.
         const replacement = canvas.cloneNode(false) as HTMLCanvasElement;
         canvas.replaceWith(replacement);
-        bindOrbit(replacement, camera, paint, (factor) => zoomBy(n, factor));
+        bindOrbit(replacement, camera, paint, {
+          zoomBy: (factor) => zoomBy(n, factor),
+        });
         paint();
         return;
       }
@@ -653,7 +660,7 @@ main.addEventListener("click", (event) => {
     toStep(step + (a === "prev" ? -1 : 1));
 });
 main.addEventListener("input", (e) => {
-  const input = e.target as HTMLInputElement;
+  const input = e.target as HTMLInputElement | HTMLSelectElement;
   if (preset && input.dataset.filter) {
     updateCatalog(main, preset, input.dataset.filter, input.value);
     return;
@@ -673,7 +680,8 @@ function attachOrbit() {
   )) {
     const n = Number(c.dataset.len);
     const camera = cameras.get(n);
-    if (camera) bindOrbit(c, camera, paint, (factor) => zoomBy(n, factor));
+    if (camera)
+      bindOrbit(c, camera, paint, { zoomBy: (factor) => zoomBy(n, factor) });
   }
 }
 new ResizeObserver(() => {

@@ -6,7 +6,7 @@ Snake Fold is a 3D folding guide for the 24-wedge Rubik’s Snake. Pick a figure
 
 ## From a straight snake to a figure
 
-Browse 260 patterns by name, creator, difficulty or subject. Try the Duck for an eleven-fold animal, the hollow ball for a compact geometric form, or Ryan A.’s Cobra for a seventeen-fold build. [View the gallery](design-demos/screenshots/catalog-gallery.jpg)
+Browse 260 catalog patterns and five fold studies by piece count, name, creator, difficulty or subject. Drag a gallery preview to rotate it, or focus its tile and use the arrow keys. Select the tile to open the folds. Try the Duck for an eleven-fold animal, the hollow ball for a compact geometric form, or Ryan A.’s Cobra for a seventeen-fold build. [View the gallery](design-demos/screenshots/catalog-gallery.jpg)
 
 1. Open a figure. Drag to rotate it, or focus the model and use the arrow keys. **Q** and **E** roll it so you can match the puzzle in your hands.
 2. Select **Start folding** and straighten your snake. Count wedges from the end you hold. **Next fold** shows the joint, angle and direction, looking from the moving tail toward the held wedge.

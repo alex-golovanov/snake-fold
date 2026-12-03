@@ -728,12 +728,14 @@ button:disabled {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.catalog-search {
+.catalog-search,
+.catalog-pieces {
   display: grid;
   gap: 6px;
   min-width: 0;
 }
-.catalog-search input {
+.catalog-search input,
+.catalog-pieces select {
   width: 100%;
   height: 44px;
   min-width: 0;
@@ -745,7 +747,14 @@ button:disabled {
   padding: 0 12px;
   font-size: 14px;
 }
+.catalog-pieces {
+  margin-top: 12px;
+}
+.catalog-pieces select {
+  cursor: pointer;
+}
 .catalog-search > span,
+.catalog-pieces > span,
 .preset-shelf legend {
   color: var(--muted);
   font: 550 13px / 1.3 var(--font-sans);
@@ -821,6 +830,10 @@ button:disabled {
   margin: 12px 0 7px;
   min-height: 20px;
 }
+.catalog-count #catalog-orbit {
+  margin-inline-start: auto;
+  text-align: end;
+}
 .catalog-count button,
 .catalog-pager button {
   background: var(--stage);
@@ -855,8 +868,11 @@ nav a[aria-current="page"] {
 }
 .preset-grid canvas {
   height: 60px;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
 }
-.stage canvas:active {
+.stage canvas:active,
+.preset-grid canvas:active {
   cursor: grabbing;
 }
 .preset-grid b,

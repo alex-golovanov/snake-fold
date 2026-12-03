@@ -65,11 +65,11 @@ export function stepCodes(moves: Move[]) {
     );
   });
 }
-export function difficulty(group: Collection) {
+export function difficulty(group?: Collection) {
   return group === "easy" ? "Easy" : group === "hard" ? "Hard" : "Unrated";
 }
 export function matchesCatalog(
-  p: { name: string; credit?: string; tags: string[]; collection: Collection },
+  p: { name: string; credit?: string; tags: string[]; collection?: Collection },
   q: string,
   level: string,
   tags: readonly string[] | string,
@@ -79,7 +79,7 @@ export function matchesCatalog(
     p.name,
     p.credit ?? "",
     ...p.tags,
-    collectionNames[p.collection],
+    p.collection ? collectionNames[p.collection] : "",
   ]
     .join(" ")
     .toLowerCase();

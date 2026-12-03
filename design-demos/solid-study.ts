@@ -46,6 +46,23 @@ const subjects = {
     pitch: 0.26,
   },
 };
+export const catalogStudies = [
+  {
+    id: "study-ring",
+    study: "ring",
+    name: subjects.ring.name,
+    length: subjects.ring.length,
+    tags: ["Geometry"],
+  },
+  ...cobra.solutions.map(({ length }) => ({
+    id: `study-cobra-${length}`,
+    study: "cobra",
+    name: "Cobra reconstruction",
+    length,
+    tags: ["Animals"],
+  })),
+];
+
 export function openStudy(id: string | null, wedges?: string | null) {
   if (id === "cobra") {
     const fit =

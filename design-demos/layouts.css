@@ -56,7 +56,8 @@ body[data-layout] button {
 body[data-layout] button[hidden] {
   display: none;
 }
-body[data-layout] .catalog-search input {
+body[data-layout] .catalog-search input,
+body[data-layout] .catalog-pieces select {
   background: var(--sheet);
   border-color: var(--line);
   height: 44px;
@@ -127,7 +128,7 @@ body[data-layout] .preset-grid small {
 }
 .ux-collection .preset-shelf {
   display: grid;
-  grid-template-columns: minmax(200px, 1fr) auto;
+  grid-template-columns: minmax(150px, 1fr) auto auto;
   align-items: end;
   gap: 0 20px;
   margin-top: 22px;
@@ -136,7 +137,8 @@ body[data-layout] .preset-shelf {
   border: 0;
   padding: 0;
 }
-.ux-collection .filter-difficulty {
+.ux-collection .filter-difficulty,
+.ux-collection .catalog-pieces {
   margin: 0;
 }
 .ux-collection .filter-tag {
@@ -560,10 +562,11 @@ body[data-layout] h1 {
     padding-top: 22px;
   }
   .ux-collection .preset-shelf {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     margin-top: 16px;
   }
   .ux-collection .filter-difficulty {
+    grid-column: 1 / -1;
     margin-top: 12px;
   }
   body[data-layout] .ux-collection .preset-grid {

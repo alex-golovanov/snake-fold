@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  libraryHref,
   makePreset,
   presetHref,
   selectedPreset,
@@ -87,10 +88,15 @@ test("shareable selections retain filters and earlier reconstruction links", () 
   ).toBeUndefined();
   for (const p of items) {
     const q = new URL(
-      presetHref("guide.html", p.id, "?preview=dark&tag=Animals&tag=Vehicles"),
+      presetHref(
+        "guide.html",
+        p.id,
+        "?preview=dark&pieces=24&tag=Animals&tag=Vehicles",
+      ),
       "http://localhost",
     ).searchParams;
     expect(q.getAll("tag")).toEqual(["Animals", "Vehicles"]);
+    expect(q.get("pieces")).toBe("24");
     expect(selectedPreset(q, items)).toBe(p);
   }
 });
@@ -112,8 +118,10 @@ test("a shape matches any selected tag alongside its difficulty and search terms
   expect(matchesCatalog(shape, "", "Hard", shape.tags)).toBe(false);
 });
 
-test("study navigation can select an experiment even when a catalog preset shares its name", () => {
-  const study = new URLSearchParams("study=cobra&wedges=48&tag=Animals");
+test("study navigation distinguishes the study length from the library filter", () => {
+  const study = new URLSearchParams(
+    "study=cobra&wedges=48&pieces=36&tag=Animals&step=2",
+  );
   expect(selectedPreset(study, items)).toBeUndefined();
   const link = new URL(
     presetHref("studio.html", "cobra", study.toString()),
@@ -122,5 +130,9 @@ test("study navigation can select an experiment even when a catalog preset share
   expect(link.searchParams.has("study")).toBe(false);
   expect(link.searchParams.has("wedges")).toBe(false);
   expect(link.searchParams.get("tag")).toBe("Animals");
+  expect(link.searchParams.get("pieces")).toBe("36");
   expect(selectedPreset(link.searchParams, items)?.id).toBe("cobra");
+  expect(libraryHref(study.toString())).toBe(
+    "studio.html?pieces=36&tag=Animals&panel=library",
+  );
 });

@@ -44,9 +44,13 @@ export function bindOrbit(
   canvas: HTMLCanvasElement,
   camera: Quaternion,
   paint: () => void,
-  zoomBy: (factor: number) => void,
+  {
+    zoomBy,
+    link,
+  }: { zoomBy?: (factor: number) => void; link?: HTMLAnchorElement } = {},
 ) {
   const pointers = new Map<number, PointerEvent>();
+  let dragged = false;
   const span = () => {
     const [a, b] = pointers.values();
     return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
@@ -61,18 +65,26 @@ export function bindOrbit(
     );
   };
   canvas.onpointerdown = (e) => {
-    if (e.button !== 0 || pointers.size >= 2) return;
+    if (e.button !== 0 || pointers.size >= (zoomBy ? 2 : 1)) return;
+    dragged = false;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, e);
   };
   canvas.onpointermove = (e) => {
     const previous = pointers.get(e.pointerId);
     if (!previous) return;
+    if (
+      link &&
+      !dragged &&
+      Math.hypot(e.clientX - previous.clientX, e.clientY - previous.clientY) < 5
+    )
+      return;
+    dragged = true;
     const before = pointers.size === 2 ? span() : 0;
     pointers.set(e.pointerId, e);
     if (pointers.size === 2) {
       const after = span();
-      if (before > 0 && after > 0) zoomBy(after / before);
+      if (before > 0 && after > 0) zoomBy?.(after / before);
       return;
     }
     if (e.shiftKey) turn(camera, "z", (e.clientX - previous.clientX) * -0.012);
@@ -90,13 +102,19 @@ export function bindOrbit(
       (e) => {
         pointers.delete(e.pointerId);
       };
-  canvas.onwheel = (e) => {
-    e.preventDefault();
-    const unit =
-      e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
-    zoomBy(Math.exp(-e.deltaY * unit * 0.002));
-  };
-  canvas.onkeydown = (e) => {
+  if (link)
+    link.onclick = (e) => {
+      if (e.target === canvas && e.detail && dragged) e.preventDefault();
+    };
+  if (zoomBy)
+    canvas.onwheel = (e) => {
+      e.preventDefault();
+      const unit =
+        e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+      zoomBy(Math.exp(-e.deltaY * unit * 0.002));
+    };
+  const keyboardTarget = link ?? canvas;
+  keyboardTarget.onkeydown = (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const key = e.key.toLowerCase(),
       step = Math.PI / (e.shiftKey ? 180 : 12);
@@ -104,6 +122,7 @@ export function bindOrbit(
       case "+":
       case "=":
       case "-":
+        if (!zoomBy) return;
         e.preventDefault();
         zoomBy(key === "-" ? 0.8 : 1.25);
         return;
