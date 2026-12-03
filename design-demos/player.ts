@@ -29,6 +29,8 @@ import {
 } from "./presets";
 import { openStudy, studyPanel } from "./solid-study";
 
+import { foldTransport, updatePlayButton } from "./transport";
+
 function playerRoot() {
   const el = document.querySelector("main");
   if (!el) throw Error("The player requires a main element.");
@@ -137,9 +139,7 @@ function target(canvas: HTMLCanvasElement) {
     if (v) ctx.fillRect(i % 48, Math.floor(i / 48), 1, 1);
   });
 }
-function controls() {
-  return '<div class="transport"><button class="btn" data-act="prev" aria-label="Previous fold">← Prev</button><button class="btn primary" data-act="play">Play folds</button><button class="btn" data-act="next" aria-label="Next fold">Next →</button></div>';
-}
+
 function currentFoldPage() {
   const url = new URL(location.href);
   if (inspecting) url.searchParams.set("step", String(step));
@@ -158,7 +158,9 @@ function stage(n: number, caption: string) {
     n +
     '" aria-label="Rotate the ' +
     n +
-    '-wedge model with arrow keys. Press Q or E to roll. Hold Shift for one-degree keyboard turns."></canvas><span class="hint">Drag to rotate · Drag around the edge to roll</span></div>'
+    '-wedge model with arrow keys. Press Q or E to roll. Hold Shift for one-degree keyboard turns."></canvas><span class="hint">Drag to rotate · Drag around the edge to roll</span>' +
+    (mode === "lengths" ? "" : foldTransport()) +
+    "</div>"
   );
 }
 const sizes = () =>
@@ -315,14 +317,10 @@ function details() {
   for (const el of main.querySelectorAll<HTMLButtonElement>("[data-act]")) {
     const a = el.dataset.act;
     el.disabled =
-      (a === "prev" && step === 0) ||
+      (a === "begin" && inspecting && step === 0) ||
+      (a === "prev" && (step === 0 || (!!layout && !inspecting))) ||
       (a === "next" && step === fig.moves.length);
-    if (a === "play")
-      el.textContent = playing
-        ? "Pause"
-        : step === fig.moves.length
-          ? "Replay folds"
-          : "Play folds";
+    if (a === "play") updatePlayButton(el, playing, step === fig.moves.length);
   }
   for (const b of main.querySelectorAll("[data-step]")) {
     if ((!preset || inspecting) && Number(b.getAttribute("data-step")) === step)
@@ -357,7 +355,7 @@ function render() {
     '<div class="player"><div><strong id="count"></strong>' +
     small +
     "</div>" +
-    controls() +
+    (mode === "lengths" ? foldTransport(false) : "") +
     '</div><input id="scrub" class="scrub" aria-label="Fold position" type="range" min="0" max="' +
     fig.moves.length +
     '">';
@@ -444,7 +442,6 @@ function render() {
   } else if (mode === "guide") {
     main.innerHTML =
       '<div class="guide"><aside><div class="counter" id="guide-count"></div><h1 id="guide-title"></h1><span class="move-code" id="move-code"></span><p class="sub" id="guide-copy"></p>' +
-      controls() +
       "</aside>" +
       stage(fig.length, "Held wedge in amber") +
       '</div><div class="instructions" aria-label="Jump to fold">' +
@@ -611,8 +608,9 @@ main.addEventListener("click", (event) => {
     return;
   }
   const a = button.dataset.act;
-  if (layout && a === "begin") {
+  if (a === "begin") {
     stop();
+    foldLayer();
     inspecting = true;
     step = t = 0;
     details();

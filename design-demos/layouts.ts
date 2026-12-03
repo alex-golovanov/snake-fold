@@ -7,6 +7,8 @@ import {
   routeNotes,
 } from "./presets";
 
+import { foldTransport } from "./transport";
+
 export type Layout = "gallery" | "workbench" | "manual";
 export function readLayout(value: string | null): Layout | undefined {
   if (value === null) return "gallery";
@@ -51,7 +53,7 @@ function facts(p: Preset) {
 }
 function model(p: Preset) {
   return `<div class="ux-model">
-    <div class="stage"><canvas data-len="${p.figure.length}" tabindex="0" aria-label="Rotate ${esc(p.name)} with the arrow keys. Press Q or E to roll."></canvas><span class="hint">Drag to rotate</span></div>
+    <div class="stage"><canvas data-len="${p.figure.length}" tabindex="0" aria-label="Rotate ${esc(p.name)} with the arrow keys. Press Q or E to roll."></canvas><span class="hint">Drag to rotate</span>${foldTransport()}</div>
     </div>`;
 }
 function sequence(p: Preset, expanded: boolean) {
@@ -67,7 +69,6 @@ function sequence(p: Preset, expanded: boolean) {
 function dock() {
   return `<section class="ux-dock" aria-label="Folding instructions">
     <div class="ux-readout" aria-live="polite" aria-atomic="true"><div class="ux-step-label" id="ux-step-label"></div><h2 id="ux-title"></h2><p id="ux-instruction"></p></div>
-    <div class="ux-actions"><button class="ux-button" data-act="prev">Previous</button><button class="ux-button ux-primary" data-act="begin">Start folding</button><button class="ux-button ux-primary" data-act="next">Next fold</button><button class="ux-text" data-act="play">Play folds</button></div>
     </section>`;
 }
 function title(p: Preset) {
@@ -101,7 +102,6 @@ export function updateLayoutStep(p: Preset, step: number, inspecting: boolean) {
   const instruction = document.getElementById("ux-instruction");
   if (!label || !heading || !instruction) return;
   const overview = !inspecting;
-  const end = step === p.steps.length;
   const move = p.figure.moves[step - 1];
   label.textContent = overview
     ? "Finished figure"
@@ -120,19 +120,6 @@ export function updateLayoutStep(p: Preset, step: number, inspecting: boolean) {
     : step === 0
       ? "Lay the snake flat. Count wedges from the end you hold."
       : `Look from the moving tail toward the held wedge. Turn the tail ${Math.abs(move.clicks) * 90}° ${move.clicks > 0 ? "counterclockwise" : "clockwise"}.`;
-  const buttons =
-    document.querySelectorAll<HTMLButtonElement>(".ux-actions button");
-  for (const b of buttons) {
-    const action = b.dataset.act;
-    if (action === "begin") {
-      b.hidden = !(overview || end);
-      b.textContent = overview ? "Start folding" : "Start again";
-    } else if (action === "play") {
-      b.hidden = overview || end;
-    } else {
-      b.hidden = overview || (action === "next" && end);
-    }
-  }
   document
     .querySelector(".ux-dock")
     ?.toggleAttribute("data-overview", overview);

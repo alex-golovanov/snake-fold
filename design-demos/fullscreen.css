@@ -1,3 +1,7 @@
+.fold-transport svg {
+  width: 18px;
+  height: 18px;
+}
 .fold-view-tools {
   position: absolute;
   top: 4px;
@@ -103,4 +107,43 @@ html:has(.fold-dialog[open]) {
 .fold-screen .route-note {
   margin: 6px 0 0;
   font-size: 14px;
+}
+
+.fold-transport {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--fg);
+}
+.fold-transport.in-viewport {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+}
+.fold-transport button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.fold-transport button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.fold-transport button:is(:hover:enabled, :focus-visible) {
+  background: var(--fg);
+  color: var(--bg);
+}
+.stage:has(.in-viewport) .hint {
+  max-width: calc(100% - 210px);
+}
+.stage:has(.in-viewport) .mesh-layers {
+  bottom: 60px;
 }
