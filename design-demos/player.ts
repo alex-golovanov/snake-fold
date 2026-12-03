@@ -620,7 +620,7 @@ main.addEventListener("click", (event) => {
     main
       .querySelector<HTMLButtonElement>('[data-act="next"]')
       ?.focus({ preventScroll: true });
-  } else if (layout && a === "home-view") {
+  } else if (a === "home-view") {
     cameras.get(fig.length)?.copy(orientation(fig.angle, fig.view));
     paint();
   } else if (a === "play") {

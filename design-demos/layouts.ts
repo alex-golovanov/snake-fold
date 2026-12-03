@@ -51,8 +51,7 @@ function facts(p: Preset) {
 }
 function model(p: Preset) {
   return `<div class="ux-model">
-    <div class="stage"><canvas data-len="${p.figure.length}" tabindex="0" aria-label="Rotate ${esc(p.name)} with the arrow keys. Press Q or E to roll."></canvas></div>
-    <div class="ux-model-tools"><span>Drag to rotate</span><button type="button" class="ux-text" data-act="home-view">Reset view</button></div>
+    <div class="stage"><canvas data-len="${p.figure.length}" tabindex="0" aria-label="Rotate ${esc(p.name)} with the arrow keys. Press Q or E to roll."></canvas><span class="hint">Drag to rotate</span></div>
     </div>`;
 }
 function sequence(p: Preset, expanded: boolean) {

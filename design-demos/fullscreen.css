@@ -1,21 +1,34 @@
-.fold-expand {
-  min-height: 44px;
-  padding: 0 15px;
-  border: 1px solid var(--border);
+.fold-view-tools {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  pointer-events: none;
+}
+.fold-view-tools button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
   border-radius: 6px;
-  background: var(--bg);
+  background: transparent;
   color: var(--fg);
-  font: 550 14px / 1.2 var(--font-sans);
   cursor: pointer;
+  pointer-events: auto;
 }
-.ux-model-tools > span {
-  margin-right: auto;
+.fold-view-tools svg {
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  padding: 5px;
+  border-radius: 5px;
+  background: var(--bg);
 }
-:where(.guide aside) > .fold-expand {
-  margin-top: 12px;
-}
-.ux-model-tools .fold-expand {
-  margin: 4px 0 4px 8px;
+.fold-view-tools button:is(:hover, :focus-visible) svg {
+  background: var(--fg);
+  color: var(--bg);
 }
 html:has(.fold-dialog[open]) {
   overflow: hidden;
@@ -65,7 +78,6 @@ html:has(.fold-dialog[open]) {
   min-height: 0;
   background-color: var(--field, var(--stage));
 }
-.fold-screen-controls .fold-expand,
 .fold-screen .stage .cap {
   display: none;
 }
@@ -85,8 +97,7 @@ html:has(.fold-dialog[open]) {
   margin: 4px 0;
   font-size: 16px;
 }
-.fold-screen-controls button,
-.fold-screen-bar button {
+.fold-screen-controls button {
   min-height: 48px;
 }
 .fold-screen .route-note {

@@ -298,15 +298,6 @@ body[data-layout] .ux-rail .preset-grid canvas {
   height: clamp(260px, 43vh, 490px);
   background-size: 20px 20px;
 }
-.ux-model-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 16px;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--lo);
-}
 .ux-text,
 .ux-button {
   font: 550 14px / 1.2 var(--font-sans);
@@ -663,9 +654,6 @@ body[data-layout] h1 {
   .ux-appendix {
     display: block;
     margin-top: 0;
-  }
-  .ux-model-tools {
-    margin: 0 10px;
   }
   .ux-title {
     margin-bottom: 13px;
