@@ -22,10 +22,28 @@ export const center = (p: Pose) =>
     .addScaledVector(p.y, 1 / 3);
 export function attach(p: Pose, clicks: number): Pose {
   const x = axis(p);
-  const y = p.x
-    .clone()
-    .negate()
-    .applyAxisAngle(x, clicks * QUARTER);
+  let y: Vec;
+  // Keep the frame on the lattice at whole quarter turns. Rotating by sin and
+  // cos at every joint accumulates error along the chain.
+  switch (((clicks % 4) + 4) % 4) {
+    case 0:
+      y = p.x.clone().negate();
+      break;
+    case 1:
+      y = p.z.clone().negate();
+      break;
+    case 2:
+      y = p.x.clone();
+      break;
+    case 3:
+      y = p.z.clone();
+      break;
+    default:
+      y = p.x
+        .clone()
+        .negate()
+        .applyAxisAngle(x, clicks * QUARTER);
+  }
   const z = x.clone().cross(y);
   return { origin: hinge(p).addScaledVector(y, -0.5), x, y, z };
 }

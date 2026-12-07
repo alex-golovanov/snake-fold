@@ -36,6 +36,19 @@ test("four clicks return a wedge to the start, reversing a recipe returns every 
     expect(a[i].origin.distanceTo(back[i].origin)).toBeLessThan(1e-9);
   }
 });
+test("whole quarter turns keep a 72-wedge chain on the lattice", () => {
+  const turns = Array.from({ length: 71 }, (_, i) => [1, -1, 2, 0][i % 4]);
+  for (const pose of chain(turns)) {
+    expect([pose.x, pose.y, pose.z].every((v) => v.lengthSq() === 1)).toBe(
+      true,
+    );
+    expect(
+      vertices(pose).every((v) =>
+        v.toArray().every((n) => Number.isInteger(n * 2)),
+      ),
+    ).toBe(true);
+  }
+});
 test("contact is legal, intersecting volumes and an obstructed sweep are detected", () => {
   const poses = chain([0, 2, 0, 0, 0]);
   expect(overlap(base(), base())).toBe(true);
