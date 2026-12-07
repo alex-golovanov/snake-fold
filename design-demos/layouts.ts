@@ -67,7 +67,7 @@ function sequence(p: Preset, expanded: boolean) {
 }
 
 function dock() {
-  return `<section class="ux-dock" aria-label="Folding instructions">
+  return `<section class="ux-dock" aria-label="Folding instructions" hidden>
     <div class="ux-readout" aria-live="polite" aria-atomic="true"><div class="ux-step-label" id="ux-step-label"></div><h2 id="ux-title"></h2><p id="ux-instruction"></p></div>
     </section>`;
 }
@@ -97,32 +97,25 @@ export function renderLayout(layout: Layout, p: Preset) {
   return content;
 }
 export function updateLayoutStep(p: Preset, step: number, inspecting: boolean) {
+  const dock = document.querySelector<HTMLElement>(".ux-dock");
+  if (!dock) return;
+  dock.hidden = !inspecting;
+  if (!inspecting) return;
   const label = document.getElementById("ux-step-label");
   const heading = document.getElementById("ux-title");
   const instruction = document.getElementById("ux-instruction");
   if (!label || !heading || !instruction) return;
-  const overview = !inspecting;
   const move = p.figure.moves[step - 1];
-  label.textContent = overview
-    ? "Finished figure"
-    : step === 0
+  label.textContent =
+    step === 0
       ? "Starting position"
       : `Fold ${step} of ${p.steps.length} · ${p.codes[step - 1]}`;
-  heading.textContent = overview
-    ? p.credit
-      ? `Fold by ${p.credit}`
-      : p.sourceCollection
-    : step === 0
-      ? "Straighten the snake"
-      : `Hold wedge ${move.joint}`;
-  instruction.textContent = overview
-    ? ""
-    : step === 0
+  heading.textContent =
+    step === 0 ? "Straighten the snake" : `Hold wedge ${move.joint}`;
+  instruction.textContent =
+    step === 0
       ? "Lay the snake flat. Count wedges from the end you hold."
       : `Look from the moving tail toward the held wedge. Turn the tail ${Math.abs(move.clicks) * 90}° ${move.clicks > 0 ? "counterclockwise" : "clockwise"}.`;
-  document
-    .querySelector(".ux-dock")
-    ?.toggleAttribute("data-overview", overview);
   revealCurrentFold();
 }
 
