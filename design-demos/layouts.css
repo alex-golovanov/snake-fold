@@ -56,8 +56,7 @@ body[data-layout] button {
 body[data-layout] button[hidden] {
   display: none;
 }
-body[data-layout] .catalog-search input,
-body[data-layout] .catalog-pieces select {
+body[data-layout] .catalog-search input {
   background: var(--sheet);
   border-color: var(--line);
   height: 44px;
@@ -138,7 +137,7 @@ body[data-layout] .preset-shelf {
   padding: 0;
 }
 .ux-collection .filter-difficulty,
-.ux-collection .catalog-pieces {
+.ux-collection .filter-pieces {
   margin: 0;
 }
 .ux-collection .filter-tag {
@@ -562,10 +561,11 @@ body[data-layout] h1 {
     padding-top: 22px;
   }
   .ux-collection .preset-shelf {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     margin-top: 16px;
   }
-  .ux-collection .filter-difficulty {
+  .ux-collection .filter-difficulty,
+  .ux-collection .filter-pieces {
     grid-column: 1 / -1;
     margin-top: 12px;
   }

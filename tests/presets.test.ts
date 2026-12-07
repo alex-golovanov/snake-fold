@@ -3,6 +3,7 @@ import {
   libraryHref,
   makePreset,
   presetHref,
+  retiredStudyLibraryHref,
   selectedPreset,
 } from "../design-demos/presets";
 import { compileCatalog } from "../scripts/build-catalog";
@@ -78,14 +79,11 @@ test("category, difficulty, and creator filters combine", () => {
     items.filter((p) => matchesCatalog(p, "cobra", "Hard", "Animals")),
   ).toEqual([]);
 });
-test("shareable selections retain filters and earlier reconstruction links", () => {
+test("shareable selections retain filters and published Cobra links", () => {
   expect(selectedPreset(new URLSearchParams(), items)?.id).toBe("cobra");
-  expect(
-    selectedPreset(new URLSearchParams("figure=cobra&wedges=48"), items),
-  ).toBeUndefined();
-  expect(
-    selectedPreset(new URLSearchParams("figure=cobra-scan"), items),
-  ).toBeUndefined();
+  expect(selectedPreset(new URLSearchParams("figure=cobra"), items)?.id).toBe(
+    "cobra",
+  );
   for (const p of items) {
     const q = new URL(
       presetHref(
@@ -120,7 +118,7 @@ test("a shape matches any selected tag alongside its difficulty and search terms
 
 test("study navigation distinguishes the study length from the library filter", () => {
   const study = new URLSearchParams(
-    "study=cobra&wedges=48&pieces=36&tag=Animals&step=2",
+    "study=swan&wedges=24&pieces=24&tag=Animals&step=2",
   );
   expect(selectedPreset(study, items)).toBeUndefined();
   const link = new URL(
@@ -130,9 +128,32 @@ test("study navigation distinguishes the study length from the library filter", 
   expect(link.searchParams.has("study")).toBe(false);
   expect(link.searchParams.has("wedges")).toBe(false);
   expect(link.searchParams.get("tag")).toBe("Animals");
-  expect(link.searchParams.get("pieces")).toBe("36");
+  expect(link.searchParams.get("pieces")).toBe("24");
   expect(selectedPreset(link.searchParams, items)?.id).toBe("cobra");
   expect(libraryHref(study.toString())).toBe(
-    "studio.html?pieces=36&tag=Animals&panel=library",
+    "studio.html?pieces=24&tag=Animals&panel=library",
   );
+});
+
+test("retired Cobra reconstructions and ring study open the library", () => {
+  for (const search of [
+    "figure=ring",
+    "study=ring&wedges=12",
+    "preset=study-ring",
+    "study=cobra&wedges=12",
+    "figure=cobra-scan&pieces=12",
+  ]) {
+    expect(retiredStudyLibraryHref(search)).toBe("studio.html?panel=library");
+  }
+  expect(retiredStudyLibraryHref("figure=cobra&wedges=48")).toBe(
+    "studio.html?pieces=48&panel=library",
+  );
+  expect(retiredStudyLibraryHref("preset=study-cobra-36")).toBe(
+    "studio.html?pieces=36&panel=library",
+  );
+  expect(retiredStudyLibraryHref("study=cobra&wedges=24")).toBe(
+    "studio.html?pieces=24&panel=library",
+  );
+  expect(retiredStudyLibraryHref("preset=cobra&wedges=24")).toBeUndefined();
+  expect(retiredStudyLibraryHref("study=swan&wedges=24")).toBeUndefined();
 });

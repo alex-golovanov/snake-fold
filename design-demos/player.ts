@@ -14,7 +14,6 @@ import {
   revealCurrentFold,
   updateLayoutStep,
 } from "./layouts";
-import { type Layer, meshComparison } from "./mesh-comparison";
 import { drawSnake } from "./model";
 import { bindOrbit, orientation, restingSwan } from "./orbit";
 import {
@@ -25,6 +24,7 @@ import {
   paintThumbnails,
   presetHref,
   presetShelf,
+  retiredStudyLibraryHref,
   selectedPreset,
   showCatalog,
   updateCatalog,
@@ -39,7 +39,13 @@ function playerRoot() {
   return el;
 }
 const main = playerRoot();
-const mode = document.body.dataset.direction;
+let mode = document.body.dataset.direction;
+const retiredLibrary = retiredStudyLibraryHref(location.search);
+if (retiredLibrary && (mode === "studio" || mode === "guide")) {
+  history.replaceState(null, "", retiredLibrary);
+  mode = document.body.dataset.direction = "studio";
+  document.title = "Fold studio · Snake Fold";
+}
 const params = new URL(location.href).searchParams;
 for (const link of document.querySelectorAll<HTMLAnchorElement>("header a")) {
   const url = new URL(link.href);
@@ -65,13 +71,7 @@ const study =
   !preset &&
   (mode === "studio" || mode === "guide") &&
   !["seahorse", "swan"].includes(params.get("subject") ?? "")
-    ? openStudy(
-        params.get("study") ??
-          (params.get("figure") === "cobra-scan"
-            ? "cobra"
-            : params.get("figure")),
-        params.get("wedges"),
-      )
+    ? openStudy(params.get("study") ?? params.get("figure"))
     : null;
 if (study) {
   const library = document.createElement("a");
@@ -81,7 +81,9 @@ if (study) {
 }
 const data = showSwan ? swan : seahorse;
 const subject = preset?.name ?? study?.name ?? (showSwan ? "Swan" : "Seahorse");
-const studies: Figure[] = study ? [study.figure] : data.figures;
+const studies: Figure[] = study
+  ? [study.figure]
+  : data.figures.filter((figure) => figure.length !== 12);
 const figs = preset ? [preset.figure] : studies;
 const creditUrl = "https://commons.wikimedia.org/wiki/File:Hippocampus.jpg";
 function referencePanel() {
@@ -164,9 +166,6 @@ function stage(n: number, caption: string) {
     '<div class="stage"><div class="cap"><span class="tag">' +
     escapeText(caption) +
     "</span></div>" +
-    (study?.fit && mode === "studio"
-      ? '<div class="study-subjects mesh-layers" aria-label="Compare geometry"><button class="btn" data-layer="fold" aria-pressed="true">Fold</button><button class="btn" data-layer="mesh" aria-pressed="false">SAM mesh</button><button class="btn" data-layer="overlay" aria-pressed="false">Overlay</button></div>'
-      : "") +
     '<canvas tabindex="0" data-len="' +
     n +
     '" aria-label="Rotate the ' +
@@ -191,14 +190,6 @@ const sizes = () =>
     )
     .join("") +
   "</div>";
-let layer: Layer = "fold";
-let comparison: ReturnType<typeof meshComparison> | undefined;
-let graphicsUnavailable = false;
-let comparisonAttempt = 0;
-function meshStatus(text: string) {
-  const el = byId("mesh-status");
-  if (el) el.textContent = text;
-}
 function paint() {
   for (const canvas of main.querySelectorAll<HTMLCanvasElement>(
     "canvas[data-len]",
@@ -216,45 +207,6 @@ function paint() {
           : 0
         : 0;
     const poses = poseAt(n, f.moves, mark);
-    if (study?.fit && !graphicsUnavailable) {
-      try {
-        comparison ??= meshComparison(
-          canvas,
-          n,
-          study.fit.transform,
-          study.bounds,
-          paint,
-          meshStatus,
-        );
-        comparison(
-          poses,
-          camera,
-          active,
-          layer,
-          mark === f.moves.length,
-          comparisonAttempt,
-          zoomLevels.get(n) ?? 1,
-        );
-        continue;
-      } catch {
-        graphicsUnavailable = true;
-        meshStatus(
-          "This browser could not draw the WebGL comparison. The fold player is available below.",
-        );
-        for (const b of main.querySelectorAll<HTMLButtonElement>(
-          "[data-layer]",
-        ))
-          b.disabled = true;
-        // A canvas with a WebGL context cannot provide a 2D context.
-        const replacement = canvas.cloneNode(false) as HTMLCanvasElement;
-        canvas.replaceWith(replacement);
-        bindOrbit(replacement, camera, paint, {
-          zoomBy: (factor) => zoomBy(n, factor),
-        });
-        paint();
-        return;
-      }
-    }
     if (study)
       for (const p of poses) {
         p.origin.applyMatrix4(study.rotation);
@@ -525,14 +477,8 @@ function stop() {
   playing = false;
   animating = false;
 }
-function foldLayer() {
-  layer = "fold";
-  for (const b of main.querySelectorAll<HTMLButtonElement>("[data-layer]"))
-    b.setAttribute("aria-pressed", String(b.dataset.layer === "fold"));
-}
 function toStep(next: number, autoplay = false) {
   inspecting = true;
-  foldLayer();
   stop();
   playing = autoplay;
   const from = t;
@@ -582,18 +528,6 @@ main.addEventListener("click", (event) => {
     );
     return;
   }
-  if (button.dataset.layer && study?.fit) {
-    stop();
-    step = t = fig.moves.length;
-    layer = button.dataset.layer as Layer;
-    comparisonAttempt++;
-    if (layer === "fold") meshStatus("");
-    for (const b of main.querySelectorAll<HTMLButtonElement>("[data-layer]"))
-      b.setAttribute("aria-pressed", String(b === button));
-    details();
-    paint();
-    return;
-  }
   if (button.dataset.view && study) {
     const view = button.dataset.view;
     const c = cameras.get(fig.length);
@@ -628,7 +562,6 @@ main.addEventListener("click", (event) => {
   const a = button.dataset.act;
   if (a === "begin") {
     stop();
-    foldLayer();
     inspecting = true;
     step = t = 0;
     details();
@@ -667,7 +600,6 @@ main.addEventListener("input", (e) => {
   }
   if (input.id === "scrub") {
     inspecting = true;
-    foldLayer();
     stop();
     step = t = Number(input.value);
     details();

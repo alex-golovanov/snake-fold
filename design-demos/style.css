@@ -577,29 +577,6 @@ button:disabled {
     grid-column: 1 / -1;
   }
 }
-.study-subjects button[aria-pressed="true"] {
-  background: var(--fg);
-  color: var(--bg);
-}
-#mesh-status:empty {
-  display: none;
-}
-.mesh-layers {
-  position: absolute;
-  z-index: 1;
-  right: 12px;
-  bottom: 10px;
-}
-.mesh-layers .btn {
-  padding: 4px 8px;
-  background: var(--bg);
-}
-@media (max-width: 740px) {
-  .stage:has(.mesh-layers) .hint {
-    display: none;
-  }
-}
-
 .preset-work {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(230px, 30%);
@@ -728,14 +705,12 @@ button:disabled {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.catalog-search,
-.catalog-pieces {
+.catalog-search {
   display: grid;
   gap: 6px;
   min-width: 0;
 }
-.catalog-search input,
-.catalog-pieces select {
+.catalog-search input {
   width: 100%;
   height: 44px;
   min-width: 0;
@@ -747,14 +722,7 @@ button:disabled {
   padding: 0 12px;
   font-size: 14px;
 }
-.catalog-pieces {
-  margin-top: 12px;
-}
-.catalog-pieces select {
-  cursor: pointer;
-}
 .catalog-search > span,
-.catalog-pieces > span,
 .preset-shelf legend {
   color: var(--muted);
   font: 550 13px / 1.3 var(--font-sans);
@@ -811,7 +779,7 @@ button:disabled {
 .filter-tag input:checked + span::before {
   content: "✓";
 }
-.filter-difficulty .filter-options {
+:is(.filter-difficulty, .filter-pieces) .filter-options {
   padding: 3px;
   border-radius: 8px;
   gap: 2px;
@@ -992,11 +960,21 @@ main:has(.preset-work) {
 .filter-option:hover span {
   border-color: var(--muted);
 }
-.filter-difficulty .filter-option span {
+:is(.filter-difficulty, .filter-pieces) .filter-option span {
   background: transparent;
   border: 0;
   border-radius: 5px;
   min-height: 36px;
+}
+.filter-pieces .filter-option span {
+  min-width: 44px;
+  padding-inline: 8px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .filter-pieces .filter-option span {
+    min-height: 44px;
+  }
 }
 .filter-option input:focus-visible + span {
   outline: 2px solid var(--accent);

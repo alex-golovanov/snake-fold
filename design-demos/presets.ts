@@ -1,4 +1,3 @@
-import { Quaternion } from "three";
 import {
   type CatalogRecord,
   collectionNames,
@@ -6,10 +5,9 @@ import {
   matchesCatalog,
   stepCodes,
 } from "../src/catalog";
-import { chain, poseAt } from "../src/mechanism";
+import { chain, LENGTHS } from "../src/mechanism";
 import { drawSnake } from "./model";
 import { bindOrbit, orientation } from "./orbit";
-import { catalogStudies, openStudy } from "./solid-study";
 
 declare const FOLD_CATALOG: CatalogRecord[];
 const source =
@@ -32,11 +30,7 @@ export function makePreset(record: CatalogRecord) {
 export type Preset = ReturnType<typeof makePreset>;
 export const presets =
   typeof window === "undefined" ? [] : FOLD_CATALOG.map(makePreset);
-const catalog = [...presets, ...catalogStudies];
-type CatalogTile = (typeof catalog)[number];
-const pieceCount = (p: CatalogTile) =>
-  "study" in p ? p.length : p.figure.length;
-const pieceCounts = [...new Set(catalog.map(pieceCount))]
+const pieceCounts = [...new Set(presets.map((p) => p.figure.length))]
   .sort((a, b) => a - b)
   .map(String);
 const filterKeys = ["q", "tag", "difficulty", "pieces"];
@@ -53,7 +47,6 @@ export function selectedPreset(query: URLSearchParams, items = presets) {
   if (query.has("subject") || query.has("study")) return;
   const figure = query.get("figure");
   if (!figure) return items[0];
-  if (figure === "cobra" && query.has("wedges")) return;
   return items.find((p) => p.id === figure);
 }
 export function presetHref(page: string, id: string, search: string) {
@@ -72,6 +65,33 @@ export function libraryHref(search: string) {
   params.set("panel", "library");
   return `studio.html?${params}`;
 }
+
+export function retiredStudyLibraryHref(search: string) {
+  const params = new URLSearchParams(search);
+  const preset = params.get("preset");
+  const cobraTile = /^study-cobra-(12|24|36|48)$/.exec(preset ?? "");
+  const ringTile = preset === "study-ring";
+  if (preset && !cobraTile && !ringTile) return;
+  const figure = params.get("figure");
+  const study = params.get("study") ?? figure;
+  if (
+    !cobraTile &&
+    !ringTile &&
+    study !== "ring" &&
+    study !== "cobra-scan" &&
+    (study !== "cobra" || (!params.has("study") && !params.has("wedges")))
+  )
+    return;
+  if (params.get("pieces") === "12") params.delete("pieces");
+  const length = Number(cobraTile?.[1] ?? params.get("wedges"));
+  if (
+    length !== 12 &&
+    !params.has("pieces") &&
+    LENGTHS.some((n) => n === length)
+  )
+    params.set("pieces", String(length));
+  return libraryHref(params.toString());
+}
 export function escapeText(text: string) {
   return text
     .replaceAll("&", "&amp;")
@@ -80,18 +100,24 @@ export function escapeText(text: string) {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 }
-const tags = [...new Set(catalog.flatMap((p) => p.tags))].sort();
+const tags = [...new Set(presets.flatMap((p) => p.tags))].sort();
+const filterLabels = {
+  difficulty: "Difficulty",
+  pieces: "Pieces",
+  tag: "Tags <small>Match any</small>",
+};
 function filterChoices(
-  key: "difficulty" | "tag",
+  key: keyof typeof filterLabels,
   choices: string[],
   selected: string[],
 ) {
-  const level = key === "difficulty";
+  const type = key === "tag" ? "checkbox" : "radio";
+  const anyLabel = key === "pieces" ? "Any" : "All";
   const buttons = choices.map((value) => {
     const text = escapeText(value);
-    return `<label class="filter-option"><input class="sr-only" type="${level ? "radio" : "checkbox"}" name="${key}" data-filter="${key}" value="${text}"${selected.includes(value) ? " checked" : ""}><span>${text || "All"}</span></label>`;
+    return `<label class="filter-option"><input class="sr-only" type="${type}" name="${key}" data-filter="${key}" value="${text}"${selected.includes(value) ? " checked" : ""}><span>${text || anyLabel}</span></label>`;
   });
-  return `<fieldset class="filter-${key}"><legend>${level ? "Difficulty" : "Tags <small>Match any</small>"}</legend><div class="filter-options">${buttons.join("")}</div></fieldset>`;
+  return `<fieldset class="filter-${key}"><legend>${filterLabels[key]}</legend><div class="filter-options">${buttons.join("")}</div></fieldset>`;
 }
 export function presetShelf(heading = "Shape library") {
   const q = new URLSearchParams(location.search);
@@ -102,14 +128,7 @@ export function presetShelf(heading = "Shape library") {
     '<label class="catalog-search"><span>Search</span><input type="search" data-filter="q" placeholder="Shapes or creators" value="' +
     escapeText(q.get("q") ?? "") +
     '"></label>' +
-    '<label class="catalog-pieces"><span>Pieces</span><select data-filter="pieces"><option value="">Any count</option>' +
-    pieceCounts
-      .map(
-        (count) =>
-          `<option value="${count}"${pieces === count ? " selected" : ""}>${count} pieces</option>`,
-      )
-      .join("") +
-    "</select></label>" +
+    filterChoices("pieces", ["", ...pieceCounts], [pieces]) +
     filterChoices(
       "difficulty",
       ["", "Easy", "Hard", "Unrated"],
@@ -119,35 +138,23 @@ export function presetShelf(heading = "Shape library") {
     '<div id="catalog-results"></div></section>'
   );
 }
-function presetCard(
-  p: CatalogTile,
-  selected: Preset,
-  design: string | undefined,
-) {
-  const level = difficulty("study" in p ? undefined : p.collection);
-  const details =
-    "study" in p
-      ? ["Fold study"]
-      : design
-        ? [...p.tags, `${p.steps.length} folds`]
-        : [
-            p.credit ??
-              (level === "Unrated" ? collectionNames[p.collection] : level),
-          ];
-  const meta = [`${pieceCount(p)} pieces`, ...details].join(" · ");
+function presetCard(p: Preset, selected: Preset, design: string | undefined) {
+  const level = difficulty(p.collection);
+  const details = design
+    ? [...p.tags, `${p.steps.length} folds`]
+    : [
+        p.credit ??
+          (level === "Unrated" ? collectionNames[p.collection] : level),
+      ];
+  const meta = [`${p.figure.length} pieces`, ...details].join(" · ");
   const target = new URL(
     presetHref("studio.html", p.id, location.search),
     location.href,
   );
-  if ("study" in p) {
-    target.searchParams.delete("preset");
-    target.searchParams.delete("panel");
-    target.searchParams.set("study", p.study);
-    target.searchParams.set("wedges", String(p.length));
-  } else if (design) {
+  if (design) {
     target.searchParams.set("panel", "figure");
+    target.searchParams.delete("step");
   }
-  if (design || "study" in p) target.searchParams.delete("step");
   const current =
     selected.id === p.id &&
     (!design || document.body.dataset.panel === "figure");
@@ -182,9 +189,9 @@ export function showCatalog(root: HTMLElement, selected: Preset) {
   const q = new URLSearchParams(location.search);
   const selectedTags = q.getAll("tag").filter(Boolean);
   const pieces = selectedPieceCount(q);
-  const items = catalog.filter(
+  const items = presets.filter(
     (p) =>
-      (!pieces || String(pieceCount(p)) === pieces) &&
+      (!pieces || String(p.figure.length) === pieces) &&
       matchesCatalog(
         p,
         q.get("q") ?? "",
@@ -287,19 +294,11 @@ export function paintThumbnails(root: HTMLElement) {
   )) {
     let paint = tilePainters.get(canvas);
     if (!paint) {
-      const p = catalog.find((p) => p.id === canvas.dataset.thumb);
+      const p = presets.find((p) => p.id === canvas.dataset.thumb);
       const link = canvas.closest("a");
       if (!p || !link) continue;
-      const study = "study" in p ? openStudy(p.study, String(p.length)) : null;
-      const figure = "study" in p ? study?.figure : p.figure;
-      if (!figure) continue;
-      const poses =
-        "study" in p
-          ? poseAt(figure.length, figure.moves, figure.moves.length)
-          : chain([...p.pose].map(Number));
-      const camera = orientation(figure.angle, figure.view);
-      if (study)
-        camera.multiply(new Quaternion().setFromRotationMatrix(study.rotation));
+      const poses = chain([...p.pose].map(Number));
+      const camera = orientation(p.figure.angle, p.figure.view);
       paint = () => drawSnake(canvas, poses, camera);
       tilePainters.set(canvas, paint);
       bindOrbit(canvas, camera, paint, { link });

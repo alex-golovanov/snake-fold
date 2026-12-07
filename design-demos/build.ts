@@ -1,4 +1,4 @@
-import { copyFile, mkdir } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { catalogText, compileCatalog } from "../scripts/build-catalog";
 
@@ -50,10 +50,7 @@ const navigation = [
   ["guide", "Fold guide"],
 ];
 await mkdir(dist, { recursive: true });
-await copyFile(
-  join(dir, "../examples/cobra-conversion/cobra-sam-v1.glb"),
-  join(dist, "cobra-sam-v1.glb"),
-);
+await rm(join(dist, "cobra-sam-v1.glb"), { force: true });
 for (const [file, mode, title] of [
   ["index", "studio", "Fold studio"],
   ["studio", "studio", "Fold studio"],

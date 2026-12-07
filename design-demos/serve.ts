@@ -12,10 +12,6 @@ const server = Bun.serve({
   port: Number(Bun.env.SNAKE_FOLD_PORT ?? 4387),
   fetch(req) {
     const name = new URL(req.url).pathname.slice(1) || "index.html";
-    if (name === "cobra-sam-v1.glb")
-      return new Response(Bun.file(join(dir, name)), {
-        headers: { "Content-Type": "model/gltf-binary" },
-      });
     if (!pages.has(name))
       return new Response("Page not found", { status: 404 });
     return new Response(Bun.file(join(dir, name)), {
