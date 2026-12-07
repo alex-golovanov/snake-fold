@@ -2,11 +2,12 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import savedRoutes from "../examples/clearance-routes.json";
+import holen from "../examples/holen-presets.json";
 import featured from "../examples/presets.json";
 import {
   type CatalogRecord,
-  type Collection,
   readNotation,
+  type WolterCollection,
 } from "../src/catalog";
 import { blockedPair, overlap, validateMoves } from "../src/collision";
 import { chain, type Move } from "../src/mechanism";
@@ -20,6 +21,9 @@ const source =
   "https://raw.githubusercontent.com/doranchak/rubiks-snake/" +
   revision +
   "/data/figures.json";
+const wolterSource = `https://github.com/doranchak/rubiks-snake/blob/${revision}/data/figures.json`;
+const holenSource =
+  "https://www.oisteinholen.no/rubik/snake_patterns_for_extra_long_Rubiks_snakes.html";
 const checksum = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 export async function catalogText() {
@@ -68,7 +72,9 @@ function catalogOrder(moves: Move[]) {
   return path;
 }
 export function compileCatalog(text: string): CatalogRecord[] {
-  const file = JSON.parse(text) as { figures: Record<Collection, Entry[]> };
+  const file = JSON.parse(text) as {
+    figures: Record<WolterCollection, Entry[]>;
+  };
   const lines = new Map<string, number>();
   text.split("\n").forEach((line, i) => {
     for (const match of line.matchAll(/"id"\s*:\s*"([^"]+)"/g))
@@ -122,10 +128,9 @@ export function compileCatalog(text: string): CatalogRecord[] {
         throw Error(`Missing source location for ${entry.id}.`);
       result.push({
         id: seed?.id ?? entry.id,
-        entry: entry.id,
         name,
         credit: by,
-        line,
+        source: `${wolterSource}#L${line}`,
         collection: group,
         tags: tagsFor(group, entry.id),
         camera: seed?.camera ?? [-z, y, Math.PI - x],
@@ -147,4 +152,32 @@ export function compileCatalog(text: string): CatalogRecord[] {
   return result.sort(
     (a, b) => (rank.get(a.id) ?? 100) - (rank.get(b.id) ?? 100),
   );
+}
+
+export function compileHolenCatalog(): CatalogRecord[] {
+  return holen.map(({ settings, steps, ...figure }) => {
+    const length = settings.length;
+    if ((length !== 48 && length !== 72) || !/^0[0-3]+$/.test(settings))
+      throw Error(`Invalid Holen joint settings for ${figure.id}`);
+    // The leading zero marks the first wedge. Holen counts turns about the
+    // joint axis in the opposite direction to the player.
+    const pose = [...settings.slice(1)]
+      .map((t) => (4 - Number(t)) % 4)
+      .join("");
+    const moves = steps.map(([joint, clicks]) => ({ joint, clicks }));
+    const replay = validateMoves(length, moves)
+      .map((t) => ((t % 4) + 4) % 4)
+      .join("");
+    if (replay !== pose) throw Error(`Incorrect end pose for ${figure.id}`);
+    return {
+      ...figure,
+      source: holenSource,
+      collection: "holen",
+      pose,
+      steps,
+      notation: settings,
+      omitted: [],
+      route: "reordered",
+    };
+  });
 }

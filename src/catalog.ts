@@ -1,11 +1,13 @@
 import type { Move } from "./mechanism";
 
-export type Collection = "easy" | "hard" | "manuals" | "fansfriends";
+export type WolterCollection = "easy" | "hard" | "manuals" | "fansfriends";
+export type Collection = WolterCollection | "holen";
 export const collectionNames = {
   easy: "Easy figures",
   hard: "Hard figures",
   manuals: "From manuals",
   fansfriends: "Fans & Friends",
+  holen: "Holen collection",
 };
 export type RouteKind =
   | "published"
@@ -14,10 +16,9 @@ export type RouteKind =
   | "intersection";
 export interface CatalogRecord {
   id: string;
-  entry: string;
   name: string;
   credit?: string;
-  line: number;
+  source: string;
   collection: Collection;
   tags: string[];
   camera: number[];
@@ -27,8 +28,8 @@ export interface CatalogRecord {
   route: RouteKind;
   omitted: string[];
 }
-export function readNotation(notation: string) {
-  const turns = Array<number>(23).fill(0),
+export function readNotation(notation: string, length = 24) {
+  const turns = Array<number>(length - 1).fill(0),
     moves: Move[] = [],
     omitted: string[] = [];
   for (const token of notation.split("-")) {
@@ -39,7 +40,7 @@ export function readNotation(notation: string) {
     }
     const left = m[2].toUpperCase() === "L",
       joint = 2 * Number(m[1]) - (left ? 2 : 1);
-    if (joint < 1 || joint > 23) {
+    if (joint < 1 || joint >= length) {
       omitted.push(token);
       continue;
     }
@@ -52,9 +53,9 @@ export function readNotation(notation: string) {
 }
 // A catalog digit is an absolute setting, even when a route visits a hinge twice.
 export function stepCodes(moves: Move[]) {
-  const state = Array<number>(23).fill(0);
+  const state: number[] = [];
   return moves.map(({ joint, clicks }) => {
-    const v = (state[joint - 1] + clicks + 4) % 4;
+    const v = ((state[joint - 1] ?? 0) + clicks + 4) % 4;
     state[joint - 1] = v;
     const left = joint % 2 === 0;
     return (

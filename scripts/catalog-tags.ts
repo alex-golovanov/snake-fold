@@ -1,8 +1,8 @@
-import type { Collection } from "../src/catalog";
+import type { WolterCollection } from "../src/catalog";
 
 // Editorial tags use the stable sequence number within each pinned collection.
 // A pattern can occur in more than one group.
-const groups: Record<Collection, Record<string, number[]>> = {
+const groups: Record<WolterCollection, Record<string, number[]>> = {
   easy: {
     Animals: [15, 23, 50, 54, 59, 64, 75, 81, 83],
     Vehicles: [1, 2, 13, 21, 22, 52, 69],
@@ -48,7 +48,7 @@ const groups: Record<Collection, Record<string, number[]>> = {
     Nature: [29, 30, 67],
   },
 };
-export function tagsFor(collection: Collection, entry: string) {
+export function tagsFor(collection: WolterCollection, entry: string) {
   const number = Number(entry.split("-")[1]);
   const tags = Object.entries(groups[collection])
     .filter(([, ids]) => ids.includes(number))

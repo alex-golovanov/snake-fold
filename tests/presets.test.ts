@@ -6,7 +6,8 @@ import {
   retiredStudyLibraryHref,
   selectedPreset,
 } from "../design-demos/presets";
-import { compileCatalog } from "../scripts/build-catalog";
+import holen from "../examples/holen-presets.json";
+import { compileCatalog, compileHolenCatalog } from "../scripts/build-catalog";
 import { tagsFor } from "../scripts/catalog-tags";
 import { matchesCatalog, readNotation, stepCodes } from "../src/catalog";
 import { validateMoves } from "../src/collision";
@@ -58,6 +59,17 @@ test("notation revisits use absolute settings and incomplete tokens stay visible
   const parsed = readNotation("2L1-2L3-1R1-1R0-12R");
   expect(parsed.omitted).toEqual(["12R"]);
   expect(stepCodes(parsed.moves)).toEqual(["2L1", "2L3", "1R1", "1R0"]);
+});
+test("Holen guides retain the published settings and address every joint", () => {
+  const presets = compileHolenCatalog().map(makePreset);
+  expect([...new Set(presets.map((p) => p.figure.length))]).toEqual([48, 72]);
+  for (const [i, p] of presets.entries()) {
+    expect(p.notation).toBe(holen[i].settings);
+    const converted = readNotation(p.codes.join("-"), p.figure.length);
+    expect(converted.omitted).toEqual([]);
+    expect(converted.turns.join("")).toBe(p.pose);
+    expect(p.source).toContain("oisteinholen.no/rubik/");
+  }
 });
 test("category, difficulty, and creator filters combine", () => {
   expect(

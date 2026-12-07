@@ -1,10 +1,17 @@
 import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { catalogText, compileCatalog } from "../scripts/build-catalog";
+import {
+  catalogText,
+  compileCatalog,
+  compileHolenCatalog,
+} from "../scripts/build-catalog";
 
 const dir = import.meta.dir;
 const dist = join(dir, "build");
-const catalog = compileCatalog(await catalogText());
+const catalog = [
+  ...compileCatalog(await catalogText()),
+  ...compileHolenCatalog(),
+];
 const referencePhoto = await Bun.file(join(dir, "assets/reef2027.jpg"))
   .image()
   .resize(360)

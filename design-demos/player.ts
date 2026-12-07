@@ -336,7 +336,7 @@ function render() {
   } else if (mode === "studio" && preset) {
     const sourceLabel = preset.credit
       ? `Fold by ${preset.credit}`
-      : "Wolter collection";
+      : preset.sourceCollection;
     const sequence =
       '<div class="move-strip" role="group" aria-label="Jump to a bend">' +
       preset.codes

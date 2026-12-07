@@ -10,14 +10,13 @@ import { drawSnake } from "./model";
 import { bindOrbit, orientation } from "./orbit";
 
 declare const FOLD_CATALOG: CatalogRecord[];
-const source =
-  "https://github.com/doranchak/rubiks-snake/blob/94754b46f89e51889026924c1a3a0c79f6dd7d00/data/figures.json";
 export function makePreset(record: CatalogRecord) {
   const [angle, yaw, pitch] = record.camera;
   const moves = record.steps.map(([joint, clicks]) => ({ joint, clicks }));
   return {
     ...record,
-    source: `${source}#L${record.line}`,
+    sourceCollection:
+      record.collection === "holen" ? "Holen collection" : "Wolter collection",
     codes: stepCodes(moves),
     figure: {
       length: record.pose.length + 1,
@@ -329,6 +328,12 @@ export function routeNotes(p: Preset) {
     : "";
 }
 export function notationDetails(p: Preset, includeNotes = true) {
+  if (p.collection === "holen") {
+    return (
+      `<details class="notation"><summary>Published joint settings</summary><p>The first zero marks the starting wedge. The next ${p.figure.length - 1} digits give the final setting of each joint in <a href="${escapeText(p.source)}" target="_blank" rel="noreferrer">Holen’s notation</a>.</p><code>${escapeText(p.notation)}</code></details>` +
+      (includeNotes ? routeNotes(p) : "")
+    );
+  }
   return (
     '<details class="notation"><summary>Published notation</summary><p>Count wedges 1–24 from the held end. Catalog pieces 1, 2 and 3 correspond to wedges 1, 3 and 5. L picks the joint immediately before that wedge and R the one after it. The last digit is its setting in quarter turns from straight. For example, 2L3 selects joint 2 between wedges 2 and 3.</p><code>' +
     escapeText(p.notation.replaceAll("-", " · ")) +

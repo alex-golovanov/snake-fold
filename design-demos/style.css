@@ -909,6 +909,7 @@ nav a[aria-current="page"] {
 .notation code {
   display: block;
   font: 500 13px / 1.6 var(--font-sans);
+  overflow-wrap: anywhere;
 }
 .sr-only {
   position: absolute;

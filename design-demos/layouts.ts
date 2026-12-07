@@ -111,7 +111,7 @@ export function updateLayoutStep(p: Preset, step: number, inspecting: boolean) {
   heading.textContent = overview
     ? p.credit
       ? `Fold by ${p.credit}`
-      : "Wolter collection"
+      : p.sourceCollection
     : step === 0
       ? "Straighten the snake"
       : `Hold wedge ${move.joint}`;
