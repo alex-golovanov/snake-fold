@@ -1,5 +1,6 @@
 import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { geometryCatalog } from "../scripts/geometry-catalog";
 import {
   catalogText,
   compileCatalog,
@@ -7,21 +8,24 @@ import {
 } from "../scripts/build-catalog";
 
 const dir = import.meta.dir;
-const dist = join(dir, "build");
-const catalog = [
-  ...compileCatalog(await catalogText()),
-  ...compileHolenCatalog(),
-];
-const referencePhoto = await Bun.file(join(dir, "assets/reef2027.jpg"))
-  .image()
-  .resize(360)
-  .webp({ quality: 90 })
-  .dataurl();
+const geometry = Bun.argv.includes("--geometry");
+const dist = join(dir, geometry ? "build-geometry" : "build");
+const catalog = geometry
+  ? geometryCatalog()
+  : [...compileCatalog(await catalogText()), ...compileHolenCatalog()];
+const referencePhoto = geometry
+  ? ""
+  : await Bun.file(join(dir, "assets/reef2027.jpg"))
+      .image()
+      .resize(360)
+      .webp({ quality: 90 })
+      .dataurl();
 const result = await Bun.build({
   entrypoints: [join(dir, "player.ts"), join(dir, "theme.ts")],
   target: "browser",
   define: {
     FOLD_CATALOG: JSON.stringify(catalog),
+    GEOMETRY_EDITION: JSON.stringify(geometry),
     REFERENCE_PHOTO: JSON.stringify(referencePhoto),
   },
   minify: true,
@@ -62,7 +66,7 @@ for (const [file, mode, title] of [
   ["index", "studio", "Fold studio"],
   ["studio", "studio", "Fold studio"],
   ["guide", "guide", "Fold guide"],
-  ["lengths", "lengths", "Single-view archive"],
+  ...(geometry ? [] : [["lengths", "lengths", "Single-view archive"]]),
 ]) {
   const nav = navigation
     .map(
@@ -82,4 +86,4 @@ for (const [file, mode, title] of [
 <script type="module">/*! ${threeLicense} */\n${player}</script></body></html>`,
   );
 }
-console.log(`Built ${catalog.length} figures in design-demos/build/.`);
+console.log(`Built ${catalog.length} figures in ${dist}.`);

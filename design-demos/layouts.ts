@@ -45,7 +45,7 @@ function navigation(layout: Layout, p: Preset, browsing: boolean) {
 }
 
 function credits(p: Preset) {
-  return `<a class="ux-credit" href="${p.source}" target="_blank" rel="noreferrer">Original catalog entry<span aria-hidden="true"> ↗</span></a>`;
+  return `<a class="ux-credit" href="${p.source}" target="_blank" rel="noreferrer">${p.collection === "geometry" ? "Geometry and credits" : "Original catalog entry"}<span aria-hidden="true"> ↗</span></a>`;
 }
 function facts(p: Preset) {
   const level = difficulty(p.collection);

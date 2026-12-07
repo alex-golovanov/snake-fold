@@ -2,11 +2,10 @@ import { difficulty } from "../src/catalog";
 import { poseAt } from "../src/mechanism";
 import { stepInstruction } from "../src/playback";
 import type { Figure } from "../src/solver";
-import seahorse from "./assets/seahorse.json";
-import swan from "./assets/swan.json";
 import { enableFoldingScreen } from "./fullscreen";
 
 declare const REFERENCE_PHOTO: string;
+declare const GEOMETRY_EDITION: boolean;
 
 import {
   readLayout,
@@ -24,12 +23,12 @@ import {
   paintThumbnails,
   presetHref,
   presetShelf,
+  presets,
   retiredStudyLibraryHref,
   selectedPreset,
   showCatalog,
   updateCatalog,
 } from "./presets";
-import { openStudy, studyPanel } from "./solid-study";
 
 import { foldTransport, updatePlayButton } from "./transport";
 
@@ -62,16 +61,22 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>("header a")) {
   }
   link.href = url.href;
 }
+const legacy = GEOMETRY_EDITION ? null : await import("./legacy-content");
 const showSwan = params.get("subject") === "swan";
 const preset =
-  mode === "studio" || mode === "guide" ? selectedPreset(params) : undefined;
+  GEOMETRY_EDITION
+    ? (selectedPreset(params) ?? presets[0])
+    : mode === "studio" || mode === "guide"
+      ? selectedPreset(params)
+      : undefined;
 const layout =
   mode === "studio" && preset ? readLayout(params.get("layout")) : undefined;
 const study =
+  legacy &&
   !preset &&
   (mode === "studio" || mode === "guide") &&
   !["seahorse", "swan"].includes(params.get("subject") ?? "")
-    ? openStudy(params.get("study") ?? params.get("figure"))
+    ? legacy.openStudy(params.get("study") ?? params.get("figure"))
     : null;
 if (study) {
   const library = document.createElement("a");
@@ -79,15 +84,15 @@ if (study) {
   library.textContent = "Browse shapes";
   document.querySelector("header nav")?.append(library);
 }
-const data = showSwan ? swan : seahorse;
+const data = showSwan ? legacy?.swan : legacy?.seahorse;
 const subject = preset?.name ?? study?.name ?? (showSwan ? "Swan" : "Seahorse");
 const studies: Figure[] = study
   ? [study.figure]
-  : data.figures.filter((figure) => figure.length !== 12);
+  : (data?.figures.filter((figure) => figure.length !== 12) ?? []);
 const figs = preset ? [preset.figure] : studies;
 const creditUrl = "https://commons.wikimedia.org/wiki/File:Hippocampus.jpg";
 function referencePanel() {
-  if (study) return studyPanel(study);
+  if (study && legacy) return legacy.studyPanel(study);
   const mask =
     '<canvas data-target aria-label="' +
     subject +

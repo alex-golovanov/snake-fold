@@ -1,16 +1,18 @@
 import type { Move } from "./mechanism";
 
 export type WolterCollection = "easy" | "hard" | "manuals" | "fansfriends";
-export type Collection = WolterCollection | "holen";
+export type Collection = WolterCollection | "holen" | "geometry";
 export const collectionNames = {
   easy: "Easy figures",
   hard: "Hard figures",
   manuals: "From manuals",
   fansfriends: "Fans & Friends",
   holen: "Holen collection",
+  geometry: "Geometry studies",
 };
 export type RouteKind =
   | "published"
+  | "computed"
   | "reordered"
   | "unchecked"
   | "intersection";

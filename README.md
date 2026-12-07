@@ -45,6 +45,14 @@ Open [the local studio](http://127.0.0.1:4387/). The first build fetches a pinne
 
 The studio follows the reader’s color scheme. A same-origin parent can set `data-theme="light"` or `data-theme="dark"` on its root element, including while the guide is open.
 
+### Geometry edition
+
+Run `bun run build --geometry` to write the self-contained geometry edition to
+`design-demos/build-geometry/`. It plays the collision-checked 24-wedge Hollow
+ball recovered from the authored [exact-cell target](examples/multiview/ball.json).
+It excludes the Wolter and Holen catalogs and the archived photo and study data.
+Keep the generated files together when mounting them under a subdirectory.
+
 ## Development
 
 The studio uses TypeScript, Three.js and Bun. The mechanism and collision checks live in `src/`, the browser player in `design-demos/`, and the catalog compiler in `scripts/`. Separate experiments fit a chain to a solid model or three registered views. [3D fitting experiments](docs/multiview.md)

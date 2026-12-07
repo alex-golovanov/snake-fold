@@ -16,7 +16,11 @@ export function makePreset(record: CatalogRecord) {
   return {
     ...record,
     sourceCollection:
-      record.collection === "holen" ? "Holen collection" : "Wolter collection",
+      record.collection === "geometry"
+        ? "Geometry studies"
+        : record.collection === "holen"
+          ? "Holen collection"
+          : "Wolter collection",
     codes: stepCodes(moves),
     figure: {
       length: record.pose.length + 1,
@@ -328,6 +332,8 @@ export function routeNotes(p: Preset) {
     : "";
 }
 export function notationDetails(p: Preset, includeNotes = true) {
+  if (p.route === "computed")
+    return `<details class="notation"><summary>Computed fold notation</summary><code>${escapeText(p.notation)}</code></details>`;
   if (p.collection === "holen") {
     return (
       `<details class="notation"><summary>Published joint settings</summary><p>The first zero marks the starting wedge. The next ${p.figure.length - 1} digits give the final setting of each joint in <a href="${escapeText(p.source)}" target="_blank" rel="noreferrer">Holen’s notation</a>.</p><code>${escapeText(p.notation)}</code></details>` +
