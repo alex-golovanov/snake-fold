@@ -376,7 +376,17 @@ body[data-layout] .ux-nav-link {
   flex: 1 1 270px;
 }
 .ux-sequence {
-  border-block: 1px solid var(--line);
+  --fold-row-height: 44px;
+  background: var(--surface);
+  border-radius: 10px;
+  min-width: 0;
+  align-self: start;
+}
+.ux-figure > .route-note {
+  margin-block: 12px;
+}
+.ux-model + .ux-dock[hidden] + .ux-sequence {
+  margin-top: 12px;
 }
 .ux-sequence summary,
 .ux-sources summary {
@@ -385,19 +395,42 @@ body[data-layout] .ux-nav-link {
   min-height: 44px;
 }
 .ux-sequence summary {
+  display: flex;
+  align-items: center;
+  padding-inline: 16px;
+  border-radius: inherit;
+  list-style: none;
   font-weight: 550;
+}
+.ux-sequence summary::-webkit-details-marker {
+  display: none;
+}
+.ux-sequence summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-inline: auto 2px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.ux-sequence[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
 }
 .ux-sequence ol {
   list-style: none;
   position: relative;
-  max-height: 286px;
+  max-height: calc(6 * var(--fold-row-height));
   overflow: auto;
   padding: 0;
-  margin: 0 0 14px;
+  margin: 0 6px;
+}
+.ux-sequence[open] {
+  padding-bottom: 6px;
 }
 .ux-sequence li button {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--fold-row-height);
   display: grid;
   align-items: center;
   grid-template-columns: 30px minmax(62px, 0.7fr) minmax(0, 1.3fr) 4ch;
@@ -406,9 +439,15 @@ body[data-layout] .ux-nav-link {
   background: transparent;
   color: var(--ink);
   border: 0;
-  border-top: 1px solid var(--line);
-  padding: 8px;
+  border-radius: 6px;
+  padding: 4px 10px;
   font: 400 13px / 1.35 var(--font-sans);
+}
+.ux-sequence li button:hover {
+  background: var(--sheet);
+}
+.ux-sequence li button:focus-visible {
+  outline-offset: -2px;
 }
 body[data-layout] .catalog-count button,
 body[data-layout] .catalog-pager button {
@@ -430,9 +469,15 @@ body[data-layout] .catalog-count button {
 body[data-layout] button:disabled {
   cursor: default;
 }
+.ux-figure > :is(.ux-dock, .route-note, .ux-sources) {
+  padding-inline: 16px;
+}
 .ux-sequence li button[aria-current="step"] {
-  background: var(--field);
-  box-shadow: inset 3px 0 var(--green);
+  background: var(--green);
+  color: var(--on-green);
+}
+.ux-sequence [aria-current="step"] :is(.ux-number, code) {
+  color: inherit;
 }
 .ux-number,
 .ux-sequence code {
@@ -525,9 +570,6 @@ body[data-layout] h1 {
   grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr);
   gap: clamp(22px, 7vw, 112px);
   margin-top: 24px;
-}
-.ux-appendix .ux-sequence {
-  border-top: 0;
 }
 .ux-appendix .ux-sources {
   margin: 0;
@@ -643,7 +685,7 @@ body[data-layout] h1 {
   }
   .ux-appendix {
     display: block;
-    margin-top: 0;
+    margin-top: 12px;
   }
   .ux-title {
     margin-bottom: 13px;
