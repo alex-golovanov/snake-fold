@@ -2,15 +2,22 @@ import { expect, test } from "bun:test";
 import {
   libraryHref,
   makePreset,
+  notationDetails,
   presetHref,
   retiredStudyLibraryHref,
+  routeNotes,
   selectedPreset,
 } from "../design-demos/presets";
 import holen from "../examples/holen-presets.json";
-import { compileCatalog, compileHolenCatalog } from "../scripts/build-catalog";
+import {
+  compileCatalog,
+  compileCubidiCatalog,
+  compileHolenCatalog,
+} from "../scripts/build-catalog";
 import { tagsFor } from "../scripts/catalog-tags";
 import { matchesCatalog, readNotation, stepCodes } from "../src/catalog";
 import { validateMoves } from "../src/collision";
+import { prefix } from "../src/mechanism";
 
 const entry = (id: string, title: string, notation: string) => ({
   id,
@@ -69,6 +76,50 @@ test("Holen guides retain the published settings and address every joint", () =>
     expect(converted.omitted).toEqual([]);
     expect(converted.turns.join("")).toBe(p.pose);
     expect(p.source).toContain("oisteinholen.no/rubik/");
+  }
+});
+test("all nine CUBIDI shapes replay as 36-piece presets with matching fold codes", () => {
+  const guides = compileCubidiCatalog().map(makePreset);
+  expect(guides.map((p) => p.name)).toEqual([
+    "Star",
+    "Sword",
+    "Cat",
+    "Camel",
+    "Giraffe",
+    "Airplane",
+    "Dinosaur",
+    "Mickey Mouse",
+    "Butterfly",
+  ]);
+  expect(new Set(guides.map((p) => p.pose)).size).toBe(9);
+  for (const p of guides) {
+    const { length, moves } = p.figure;
+    expect(length).toBe(36);
+    expect(matchesCatalog(p, "cubidi", "", [])).toBe(true);
+    const query = new URLSearchParams(`preset=${p.id}&pieces=36`);
+    expect(selectedPreset(query, [...items, ...guides])).toBe(p);
+    const pose = prefix(length, moves, moves.length)
+      .map((t) => (t + 4) % 4)
+      .join("");
+    expect(pose).toBe(p.pose);
+    expect(readNotation(p.codes.join("-"), length).turns.join("")).toBe(p.pose);
+    expect(notationDetails(p)).toContain("1–36");
+    expect(notationDetails(p)).not.toContain("Published notation");
+  }
+  const tightTurns: Record<string, number[]> = {
+    Sword: [3, 9, 10, 12],
+    Cat: [3, 6],
+    Camel: [10, 13, 17],
+    Giraffe: [3, 5],
+    Airplane: [3, 9, 11],
+  };
+  for (const p of guides) {
+    const folds = tightTurns[p.name] ?? [];
+    expect(p.unverifiedSteps).toEqual(folds);
+    expect(p.route).toBe(folds.length ? "unchecked" : "checked");
+    if (folds.length)
+      expect(routeNotes(p)).toContain(`folds ${folds.join(", ")}`);
+    else expect(routeNotes(p)).toBe("");
   }
 });
 test("category, difficulty, and creator filters combine", () => {

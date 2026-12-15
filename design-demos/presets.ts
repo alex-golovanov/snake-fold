@@ -16,11 +16,11 @@ export function makePreset(record: CatalogRecord) {
   return {
     ...record,
     sourceCollection:
+      record.collection === "holen" ||
+      record.collection === "cubidi" ||
       record.collection === "geometry"
-        ? "Geometry studies"
-        : record.collection === "holen"
-          ? "Holen collection"
-          : "Wolter collection",
+        ? collectionNames[record.collection]
+        : "Wolter collection",
     codes: stepCodes(moves),
     figure: {
       length: record.pose.length + 1,
@@ -317,7 +317,9 @@ export function routeNotes(p: Preset) {
     );
   if (p.route === "unchecked")
     notes.push(
-      "This is the published move order. Some turns could not be cleared by the simulator.",
+      p.unverifiedSteps?.length
+        ? `The simulator couldn’t verify clearance on folds ${p.unverifiedSteps.join(", ")}. Don’t force a turn if the wedges catch.`
+        : "This is the published move order. Some turns could not be cleared by the simulator.",
     );
   if (p.route === "intersection")
     notes.push("Two wedges intersect in the published pose in this simulator.");
@@ -341,7 +343,7 @@ export function notationDetails(p: Preset, includeNotes = true) {
     );
   }
   return (
-    '<details class="notation"><summary>Published notation</summary><p>Count wedges 1–24 from the held end. Catalog pieces 1, 2 and 3 correspond to wedges 1, 3 and 5. L picks the joint immediately before that wedge and R the one after it. The last digit is its setting in quarter turns from straight. For example, 2L3 selects joint 2 between wedges 2 and 3.</p><code>' +
+    `<details class="notation"><summary>${p.collection === "cubidi" ? "Fold notation" : "Published notation"}</summary><p>Count wedges 1–${p.figure.length} from the held end. Catalog pieces 1, 2 and 3 correspond to wedges 1, 3 and 5. L picks the joint immediately before that wedge and R the one after it. The last digit is its setting in quarter turns from straight. For example, 2L3 selects joint 2 between wedges 2 and 3.</p><code>` +
     escapeText(p.notation.replaceAll("-", " · ")) +
     "</code></details>" +
     (includeNotes ? routeNotes(p) : "")

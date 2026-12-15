@@ -4,6 +4,7 @@ import { geometryCatalog } from "../scripts/geometry-catalog";
 import {
   catalogText,
   compileCatalog,
+  compileCubidiCatalog,
   compileHolenCatalog,
 } from "../scripts/build-catalog";
 
@@ -11,8 +12,12 @@ const dir = import.meta.dir;
 const geometry = Bun.argv.includes("--geometry");
 const dist = join(dir, geometry ? "build-geometry" : "build");
 const catalog = geometry
-  ? geometryCatalog()
-  : [...compileCatalog(await catalogText()), ...compileHolenCatalog()];
+  ? [...geometryCatalog(), ...compileCubidiCatalog()]
+  : [
+      ...compileCatalog(await catalogText()),
+      ...compileCubidiCatalog(),
+      ...compileHolenCatalog(),
+    ];
 const referencePhoto = geometry
   ? ""
   : await Bun.file(join(dir, "assets/reef2027.jpg"))

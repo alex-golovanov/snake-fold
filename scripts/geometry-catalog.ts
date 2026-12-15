@@ -3,8 +3,7 @@ import { type CatalogRecord, stepCodes } from "../src/catalog";
 import { validateMoves } from "../src/collision";
 import { solveViews, type SolidTarget } from "../src/multiview";
 
-// This edition has a single allowlisted input, the authored exact-cell target.
-// Keep archived catalog records and their assets out of the browser bundle.
+// Solve the authored exact-cell target independently of the recipe collections.
 export function geometryCatalog(): CatalogRecord[] {
   const length = 24;
   const result = solveViews(target as SolidTarget, length);
