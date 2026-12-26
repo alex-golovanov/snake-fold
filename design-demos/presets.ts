@@ -8,6 +8,7 @@ import {
 import { chain, LENGTHS } from "../src/mechanism";
 import { drawSnake } from "./model";
 import { bindOrbit, orientation } from "./orbit";
+import type { StudioPage } from "./page";
 
 declare const FOLD_CATALOG: CatalogRecord[];
 export function makePreset(record: CatalogRecord) {
@@ -16,7 +17,11 @@ export function makePreset(record: CatalogRecord) {
   return {
     ...record,
     sourceCollection:
-      record.collection === "holen" ? "Holen collection" : "Wolter collection",
+      record.collection === "holen" ||
+      record.collection === "cubidi" ||
+      record.collection === "geometry"
+        ? collectionNames[record.collection]
+        : "Wolter collection",
     codes: stepCodes(moves),
     figure: {
       length: record.pose.length + 1,
@@ -118,8 +123,8 @@ function filterChoices(
   });
   return `<fieldset class="filter-${key}"><legend>${filterLabels[key]}</legend><div class="filter-options">${buttons.join("")}</div></fieldset>`;
 }
-export function presetShelf(heading = "Shape library") {
-  const q = new URLSearchParams(location.search);
+export function presetShelf(search: string, heading = "Shape library") {
+  const q = new URLSearchParams(search);
   const pieces = selectedPieceCount(q);
   return (
     '<section class="preset-shelf" aria-label="Shape library">' +
@@ -137,7 +142,12 @@ export function presetShelf(heading = "Shape library") {
     '<div id="catalog-results"></div></section>'
   );
 }
-function presetCard(p: Preset, selected: Preset, design: string | undefined) {
+function presetCard(
+  studio: StudioPage,
+  p: Preset,
+  selected: Preset,
+  design: string | undefined,
+) {
   const level = difficulty(p.collection);
   const details = design
     ? [...p.tags, `${p.steps.length} folds`]
@@ -146,17 +156,15 @@ function presetCard(p: Preset, selected: Preset, design: string | undefined) {
           (level === "Unrated" ? collectionNames[p.collection] : level),
       ];
   const meta = [`${p.figure.length} pieces`, ...details].join(" · ");
-  const target = new URL(
-    presetHref("studio.html", p.id, location.search),
-    location.href,
+  const target = studio.href(
+    presetHref("studio.html", p.id, studio.url.search),
   );
   if (design) {
     target.searchParams.set("panel", "figure");
     target.searchParams.delete("step");
   }
   const current =
-    selected.id === p.id &&
-    (!design || document.body.dataset.panel === "figure");
+    selected.id === p.id && (!design || studio.body.dataset.panel === "figure");
   return `<a href="${escapeText(target.pathname + target.search)}" aria-describedby="catalog-orbit"${current ? ' aria-current="true"' : ""}><canvas data-thumb="${p.id}" aria-hidden="true"></canvas><span><b>${escapeText(p.name)}</b><small>${escapeText(meta)}</small></span></a>`;
 }
 
@@ -182,10 +190,14 @@ function galleryGroups(cards: string[]) {
   }
   return groups.join("");
 }
-export function showCatalog(root: HTMLElement, selected: Preset) {
+export function showCatalog(
+  studio: StudioPage,
+  root: HTMLElement,
+  selected: Preset,
+) {
   const area = root.querySelector<HTMLElement>("#catalog-results");
   if (!area) return;
-  const q = new URLSearchParams(location.search);
+  const q = new URLSearchParams(studio.url.search);
   const selectedTags = q.getAll("tag").filter(Boolean);
   const pieces = selectedPieceCount(q);
   const items = presets.filter(
@@ -198,8 +210,8 @@ export function showCatalog(root: HTMLElement, selected: Preset) {
         selectedTags,
       ),
   );
-  const design = document.body.dataset.layout;
-  const gallery = design && document.body.dataset.panel === "library";
+  const design = studio.body.dataset.layout;
+  const gallery = design && studio.body.dataset.panel === "library";
   const pageSize =
     design === "gallery" || design === "manual" ? galleryPageSize : 8;
   const pages = Math.ceil(items.length / pageSize);
@@ -208,7 +220,7 @@ export function showCatalog(root: HTMLElement, selected: Preset) {
     Math.max(1, Math.trunc(Number(q.get("page"))) || 1),
   );
   const results = items.slice((page - 1) * pageSize, page * pageSize);
-  const cards = results.map((p) => presetCard(p, selected, design));
+  const cards = results.map((p) => presetCard(studio, p, selected, design));
   const filtered = filterKeys.some((k) => (k === "pieces" ? pieces : q.get(k)));
   area.innerHTML =
     '<div class="catalog-count"><span role="status">' +
@@ -244,12 +256,13 @@ export function showCatalog(root: HTMLElement, selected: Preset) {
   paintThumbnails(root);
 }
 export function updateCatalog(
+  studio: StudioPage,
   root: HTMLElement,
   p: Preset,
   key: string,
   value: string,
 ) {
-  const url = new URL(location.href);
+  const url = new URL(studio.url.href);
   if (key !== "page") url.searchParams.delete("page");
   if (key === "clear") {
     for (const input of root.querySelectorAll<
@@ -268,8 +281,8 @@ export function updateCatalog(
       url.searchParams.append(key, input.value);
   } else if (value) url.searchParams.set(key, value);
   else url.searchParams.delete(key);
-  history.replaceState(null, "", url);
-  for (const a of document.querySelectorAll<HTMLAnchorElement>(
+  studio.replace(url);
+  for (const a of studio.body.querySelectorAll<HTMLAnchorElement>(
     "header a, [data-guide-link]",
   )) {
     const to = new URL(a.href);
@@ -279,8 +292,8 @@ export function updateCatalog(
     }
     a.href = to.href;
   }
-  showCatalog(root, p);
-  if (key === "page" && document.body.dataset.layout) {
+  showCatalog(studio, root, p);
+  if (key === "page" && studio.body.dataset.layout) {
     root.querySelector<HTMLAnchorElement>(".preset-grid a")?.focus();
   }
   if (key === "clear")
@@ -313,7 +326,9 @@ export function routeNotes(p: Preset) {
     );
   if (p.route === "unchecked")
     notes.push(
-      "This is the published move order. Some turns could not be cleared by the simulator.",
+      p.unverifiedSteps?.length
+        ? `The simulator couldn’t verify clearance on folds ${p.unverifiedSteps.join(", ")}. Don’t force a turn if the wedges catch.`
+        : "This is the published move order. Some turns could not be cleared by the simulator.",
     );
   if (p.route === "intersection")
     notes.push("Two wedges intersect in the published pose in this simulator.");
@@ -328,6 +343,8 @@ export function routeNotes(p: Preset) {
     : "";
 }
 export function notationDetails(p: Preset, includeNotes = true) {
+  if (p.route === "computed")
+    return `<details class="notation"><summary>Computed fold notation</summary><code>${escapeText(p.notation)}</code></details>`;
   if (p.collection === "holen") {
     return (
       `<details class="notation"><summary>Published joint settings</summary><p>The first zero marks the starting wedge. The next ${p.figure.length - 1} digits give the final setting of each joint in <a href="${escapeText(p.source)}" target="_blank" rel="noreferrer">Holen’s notation</a>.</p><code>${escapeText(p.notation)}</code></details>` +
@@ -335,7 +352,7 @@ export function notationDetails(p: Preset, includeNotes = true) {
     );
   }
   return (
-    '<details class="notation"><summary>Published notation</summary><p>Count wedges 1–24 from the held end. Catalog pieces 1, 2 and 3 correspond to wedges 1, 3 and 5. L picks the joint immediately before that wedge and R the one after it. The last digit is its setting in quarter turns from straight. For example, 2L3 selects joint 2 between wedges 2 and 3.</p><code>' +
+    `<details class="notation"><summary>${p.collection === "cubidi" ? "Fold notation" : "Published notation"}</summary><p>Count wedges 1–${p.figure.length} from the held end. Catalog pieces 1, 2 and 3 correspond to wedges 1, 3 and 5. L picks the joint immediately before that wedge and R the one after it. The last digit is its setting in quarter turns from straight. For example, 2L3 selects joint 2 between wedges 2 and 3.</p><code>` +
     escapeText(p.notation.replaceAll("-", " · ")) +
     "</code></details>" +
     (includeNotes ? routeNotes(p) : "")

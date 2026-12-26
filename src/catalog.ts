@@ -1,17 +1,21 @@
 import type { Move } from "./mechanism";
 
 export type WolterCollection = "easy" | "hard" | "manuals" | "fansfriends";
-export type Collection = WolterCollection | "holen";
+export type Collection = WolterCollection | "holen" | "geometry" | "cubidi";
 export const collectionNames = {
   easy: "Easy figures",
   hard: "Hard figures",
   manuals: "From manuals",
   fansfriends: "Fans & Friends",
   holen: "Holen collection",
+  cubidi: "CUBIDI Magic Snake",
+  geometry: "Geometry studies",
 };
 export type RouteKind =
   | "published"
+  | "computed"
   | "reordered"
+  | "checked"
   | "unchecked"
   | "intersection";
 export interface CatalogRecord {
@@ -26,6 +30,7 @@ export interface CatalogRecord {
   steps: number[][];
   notation: string;
   route: RouteKind;
+  unverifiedSteps?: number[];
   omitted: string[];
 }
 export function readNotation(notation: string, length = 24) {

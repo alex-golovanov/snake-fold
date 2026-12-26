@@ -1,12 +1,12 @@
 # Snake Fold
 
-Snake Fold is a 3D folding guide for 24-, 48-, and 72-wedge Rubik’s Snakes. Pick a figure, turn it around to see how the pieces meet, then follow the folds on your own puzzle. Each step highlights the wedge to hold and tells you which way to twist the tail.
+Snake Fold is a 3D folding guide for 24-, 36-, 48-, and 72-wedge Rubik’s Snakes. Pick a figure, turn it around to see how the pieces meet, then follow the folds on your own puzzle. Each step highlights the wedge to hold and tells you which way to twist the tail.
 
 ![Ryan A.’s finished Cobra in Snake Fold, with its raised hood, bent tail and Start folding control](docs/cobra-player.jpg)
 
 ## From a straight snake to a figure
 
-Browse Thomas Wolter’s 260 original catalog entries and selected longer patterns from Øistein Holen’s collection. Filter by piece count, name, creator, difficulty or subject. Drag a gallery preview to rotate it, or focus its tile and use the arrow keys. Select the tile to open the folds. [View the gallery](design-demos/screenshots/catalog-gallery.jpg)
+Browse Thomas Wolter’s 260 original catalog entries, nine 36-piece CUBIDI shapes and selected longer patterns from Øistein Holen’s collection. Filter by piece count, name, creator, difficulty or subject. Drag a gallery preview to rotate it, or focus its tile and use the arrow keys. Select the tile to open the folds. [View the gallery](design-demos/screenshots/catalog-gallery.jpg)
 
 1. Open a figure. Drag to rotate it, or focus the model and use the arrow keys. **Q** and **E** roll it so you can match the puzzle in your hands.
 2. Select **Start folding** and straighten your snake. Count wedges from the end you hold. **Next fold** shows the joint, angle and direction, looking from the moving tail toward the held wedge.
@@ -44,6 +44,29 @@ Open [the local studio](http://127.0.0.1:4387/). The first build fetches a pinne
 ```
 
 The studio follows the reader’s color scheme. A same-origin parent can set `data-theme="light"` or `data-theme="dark"` on its root element, including while the guide is open.
+
+### Geometry edition
+
+Run `bun run build --geometry` to write the self-contained geometry edition to
+`design-demos/build-geometry/`. It includes the 24-wedge Hollow ball recovered from the authored
+[exact-cell target](examples/multiview/ball.json) and nine reconstructed
+36-wedge CUBIDI shapes with step-by-step playback.
+It excludes the Wolter and Holen catalogs and the archived photo and study data.
+Keep the generated files together when mounting them under a subdirectory.
+
+### Embed the geometry edition in a page
+
+The geometry build also writes `embed/index.js` and `embed/style.css`. Load the
+stylesheet inside a shadow root and pass a fresh element in that root to
+`mount(container, { url, onSearch, onLinks })`. The host supplies Archivo Variable
+and Recursive Variable, and can set `data-theme` on the container.
+
+Pass a copy of the page URL. Use `onSearch(search)` to replace the current query
+without adding a history entry for every turn. Render the `{ label, href }`
+records from `onLinks` as links in the host toolbar. The guide uses `view=guide`.
+Call the returned object's `destroy()` before removing the container or mounting
+a different URL. The [entry point](design-demos/embed.ts) and
+[options](design-demos/page.ts) describe the contract.
 
 ## Development
 

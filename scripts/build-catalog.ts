@@ -2,11 +2,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import savedRoutes from "../examples/clearance-routes.json";
+import cubidi from "../examples/cubidi-presets.json";
 import holen from "../examples/holen-presets.json";
 import featured from "../examples/presets.json";
 import {
   type CatalogRecord,
   readNotation,
+  stepCodes,
   type WolterCollection,
 } from "../src/catalog";
 import { blockedPair, overlap, validateMoves } from "../src/collision";
@@ -178,6 +180,48 @@ export function compileHolenCatalog(): CatalogRecord[] {
       notation: settings,
       omitted: [],
       route: "reordered",
+    };
+  });
+}
+
+export function compileCubidiCatalog(): CatalogRecord[] {
+  // The diagrams show poses, including camera changes. Only actual twists
+  // belong in playback. Check each landing separately from the swept turn.
+  return cubidi.map(({ page, ...figure }) => {
+    if (!/^[0-3]{35}$/.test(figure.pose))
+      throw Error(`Invalid 36-piece pose for ${figure.id}`);
+    const turns = Array<number>(35).fill(0);
+    const moves = figure.steps.map(([joint, clicks]) => ({ joint, clicks }));
+    const unverifiedSteps: number[] = [];
+    let poses = chain(turns);
+    for (const [index, move] of moves.entries()) {
+      const { joint, clicks } = move;
+      if (
+        !Number.isInteger(joint) ||
+        joint < 1 ||
+        joint > turns.length ||
+        ![-2, -1, 1, 2].includes(clicks)
+      )
+        throw Error(`Invalid fold ${index + 1} for ${figure.id}`);
+      if (blockedPair(poses, move)) unverifiedSteps.push(index + 1);
+      turns[joint - 1] = (turns[joint - 1] + clicks + 4) % 4;
+      poses = chain(turns);
+      if (poses.some((p, i) => poses.slice(i + 2).some((q) => overlap(p, q))))
+        throw Error(
+          `Intersecting wedges after fold ${index + 1} for ${figure.id}`,
+        );
+    }
+    if (turns.join("") !== figure.pose)
+      throw Error(`Incorrect end pose for ${figure.id}`);
+    return {
+      ...figure,
+      source: `https://m.media-amazon.com/images/I/D1inDv2M1gS.pdf#page=${page}`,
+      collection: "cubidi",
+      credit: "CUBIDI",
+      notation: stepCodes(moves).join("-"),
+      omitted: [],
+      route: unverifiedSteps.length ? "unchecked" : "checked",
+      unverifiedSteps,
     };
   });
 }
