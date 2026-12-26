@@ -32,6 +32,16 @@ const result = await Bun.build({
     ...(geometry ? [join(dir, "embed.ts")] : []),
   ],
   target: "browser",
+  // The studio draws on a 2D canvas. Use Three's core entry to skip WebGL shaders.
+  plugins: [
+    {
+      name: "three-core",
+      setup(build) {
+        const path = Bun.resolveSync("three/src/Three.Core.js", dir);
+        build.onResolve({ filter: /^three$/ }, () => ({ path }));
+      },
+    },
+  ],
   define: {
     FOLD_CATALOG: JSON.stringify(catalog),
     GEOMETRY_EDITION: JSON.stringify(geometry),
