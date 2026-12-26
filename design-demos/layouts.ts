@@ -1,4 +1,5 @@
 import { difficulty } from "../src/catalog";
+import type { StudioPage } from "./page";
 import {
   escapeText as esc,
   notationDetails,
@@ -16,32 +17,46 @@ export function readLayout(value: string | null): Layout | undefined {
     return value;
 }
 
-function panelHref(p: Preset, panel: string) {
-  const url = new URL("studio.html", location.href);
-  url.search = location.search;
+function panelHref(page: StudioPage, p: Preset, panel: string) {
+  const url = page.href(`studio.html${page.url.search}`);
   url.searchParams.set("preset", p.id);
   url.searchParams.set("panel", panel);
-  return esc(url.pathname + url.search);
+  return url.pathname + url.search;
 }
-function catalogOnly(layout: Layout) {
-  const params = new URLSearchParams(location.search);
+function catalogOnly(page: StudioPage, layout: Layout) {
+  const params = new URLSearchParams(page.url.search);
   if (params.has("panel")) return params.get("panel") === "library";
   return layout === "gallery" && !params.has("preset") && !params.has("figure");
 }
-function navigation(layout: Layout, p: Preset, browsing: boolean) {
-  const header = document.querySelector("header");
+export function navigation(
+  page: StudioPage,
+  layout: Layout,
+  p: Preset,
+  browsing: boolean,
+) {
+  const library = panelHref(page, p, "library");
+  const link =
+    !browsing || page.url.searchParams.has("preset")
+      ? {
+          label: browsing ? `Return to ${p.name}` : "Browse shapes",
+          href: browsing ? panelHref(page, p, "figure") : library,
+        }
+      : undefined;
+  if (page.host) {
+    page.host.onLinks(link ? [link] : []);
+    return;
+  }
+  const header = page.body.querySelector("header");
   if (!header) throw Error("The studio requires a header element.");
-  const library = panelHref(p, "library");
-  const figure = panelHref(p, "figure");
   const context =
     layout === "manual"
       ? "Folding manual"
       : layout === "workbench"
         ? "Workbench"
         : "Fold studio";
-  header.innerHTML = `<a class="brand" href="${library}"><i aria-hidden="true"></i>Snake Fold</a>
+  header.innerHTML = `<a class="brand" href="${esc(library)}"><i aria-hidden="true"></i>Snake Fold</a>
     <span class="ux-context">${context}</span>
-    ${!browsing || new URLSearchParams(location.search).has("preset") ? `<nav aria-label="Studio"><a class="ux-nav-link" href="${browsing ? figure : library}">${browsing ? `Return to ${esc(p.name)}` : "Browse shapes"}</a></nav>` : ""}`;
+    ${link ? `<nav aria-label="Studio"><a class="ux-nav-link" href="${esc(link.href)}">${esc(link.label)}</a></nav>` : ""}`;
 }
 
 function credits(p: Preset) {
@@ -74,13 +89,13 @@ function dock() {
 function title(p: Preset) {
   return `<div class="ux-title"><h1>${esc(p.name)}</h1>${facts(p)}</div>`;
 }
-export function renderLayout(layout: Layout, p: Preset) {
-  document.body.dataset.layout = layout;
-  const browsing = catalogOnly(layout);
-  document.body.dataset.panel = browsing ? "library" : "figure";
-  navigation(layout, p, browsing);
+export function renderLayout(page: StudioPage, layout: Layout, p: Preset) {
+  page.body.dataset.layout = layout;
+  const browsing = catalogOnly(page, layout);
+  page.body.dataset.panel = browsing ? "library" : "figure";
+  navigation(page, layout, p, browsing);
   if (browsing) {
-    return `<div class="ux-collection"><h1>Shape library</h1>${presetShelf("")}</div>`;
+    return `<div class="ux-collection"><h1>Shape library</h1>${presetShelf(page.url.search, "")}</div>`;
   }
   const flag =
     p.omitted.length > 0 ||
@@ -93,17 +108,22 @@ export function renderLayout(layout: Layout, p: Preset) {
       ? `<div class="ux-manual-spread"><section class="ux-manual-copy">${title(p)}${guide}</section>${model(p)}</div><div class="ux-appendix">${sequence(p, true)}${sources}</div>`
       : `<section class="ux-figure">${title(p)}${model(p)}${guide}${sequence(p, false)}${sources}</section>`;
   if (layout === "workbench")
-    return `<div class="ux-bench"><div class="ux-rail">${presetShelf()}</div>${content}</div>`;
+    return `<div class="ux-bench"><div class="ux-rail">${presetShelf(page.url.search)}</div>${content}</div>`;
   return content;
 }
-export function updateLayoutStep(p: Preset, step: number, inspecting: boolean) {
-  const dock = document.querySelector<HTMLElement>(".ux-dock");
+export function updateLayoutStep(
+  main: HTMLElement,
+  p: Preset,
+  step: number,
+  inspecting: boolean,
+) {
+  const dock = main.querySelector<HTMLElement>(".ux-dock");
   if (!dock) return;
   dock.hidden = !inspecting;
   if (!inspecting) return;
-  const label = document.getElementById("ux-step-label");
-  const heading = document.getElementById("ux-title");
-  const instruction = document.getElementById("ux-instruction");
+  const label = main.querySelector("#ux-step-label");
+  const heading = main.querySelector("#ux-title");
+  const instruction = main.querySelector("#ux-instruction");
   if (!label || !heading || !instruction) return;
   const move = p.figure.moves[step - 1];
   label.textContent =
@@ -116,11 +136,11 @@ export function updateLayoutStep(p: Preset, step: number, inspecting: boolean) {
     step === 0
       ? "Lay the snake flat. Count wedges from the end you hold."
       : `Look from the moving tail toward the held wedge. Turn the tail ${Math.abs(move.clicks) * 90}° ${move.clicks > 0 ? "counterclockwise" : "clockwise"}.`;
-  revealCurrentFold();
+  revealCurrentFold(main);
 }
 
-export function revealCurrentFold() {
-  const row = document.querySelector<HTMLElement>(
+export function revealCurrentFold(main: HTMLElement) {
+  const row = main.querySelector<HTMLElement>(
     '.ux-sequence[open] [aria-current="step"]',
   );
   const list = row?.closest("ol");

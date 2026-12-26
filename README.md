@@ -54,6 +54,20 @@ Run `bun run build --geometry` to write the self-contained geometry edition to
 It excludes the Wolter and Holen catalogs and the archived photo and study data.
 Keep the generated files together when mounting them under a subdirectory.
 
+### Embed the geometry edition in a page
+
+The geometry build also writes `embed/index.js` and `embed/style.css`. Load the
+stylesheet inside a shadow root and pass a fresh element in that root to
+`mount(container, { url, onSearch, onLinks })`. The host supplies Archivo Variable
+and Recursive Variable, and can set `data-theme` on the container.
+
+Pass a copy of the page URL. Use `onSearch(search)` to replace the current query
+without adding a history entry for every turn. Render the `{ label, href }`
+records from `onLinks` as links in the host toolbar. The guide uses `view=guide`.
+Call the returned object's `destroy()` before removing the container or mounting
+a different URL. The [entry point](design-demos/embed.ts) and
+[options](design-demos/page.ts) describe the contract.
+
 ## Development
 
 The studio uses TypeScript, Three.js and Bun. The mechanism and collision checks live in `src/`, the browser player in `design-demos/`, and the catalog compiler in `scripts/`. Separate experiments fit a chain to a solid model or three registered views. [3D fitting experiments](docs/multiview.md)

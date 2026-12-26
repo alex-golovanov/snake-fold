@@ -8,6 +8,7 @@ import {
 import { chain, LENGTHS } from "../src/mechanism";
 import { drawSnake } from "./model";
 import { bindOrbit, orientation } from "./orbit";
+import type { StudioPage } from "./page";
 
 declare const FOLD_CATALOG: CatalogRecord[];
 export function makePreset(record: CatalogRecord) {
@@ -122,8 +123,8 @@ function filterChoices(
   });
   return `<fieldset class="filter-${key}"><legend>${filterLabels[key]}</legend><div class="filter-options">${buttons.join("")}</div></fieldset>`;
 }
-export function presetShelf(heading = "Shape library") {
-  const q = new URLSearchParams(location.search);
+export function presetShelf(search: string, heading = "Shape library") {
+  const q = new URLSearchParams(search);
   const pieces = selectedPieceCount(q);
   return (
     '<section class="preset-shelf" aria-label="Shape library">' +
@@ -141,7 +142,12 @@ export function presetShelf(heading = "Shape library") {
     '<div id="catalog-results"></div></section>'
   );
 }
-function presetCard(p: Preset, selected: Preset, design: string | undefined) {
+function presetCard(
+  studio: StudioPage,
+  p: Preset,
+  selected: Preset,
+  design: string | undefined,
+) {
   const level = difficulty(p.collection);
   const details = design
     ? [...p.tags, `${p.steps.length} folds`]
@@ -150,17 +156,15 @@ function presetCard(p: Preset, selected: Preset, design: string | undefined) {
           (level === "Unrated" ? collectionNames[p.collection] : level),
       ];
   const meta = [`${p.figure.length} pieces`, ...details].join(" · ");
-  const target = new URL(
-    presetHref("studio.html", p.id, location.search),
-    location.href,
+  const target = studio.href(
+    presetHref("studio.html", p.id, studio.url.search),
   );
   if (design) {
     target.searchParams.set("panel", "figure");
     target.searchParams.delete("step");
   }
   const current =
-    selected.id === p.id &&
-    (!design || document.body.dataset.panel === "figure");
+    selected.id === p.id && (!design || studio.body.dataset.panel === "figure");
   return `<a href="${escapeText(target.pathname + target.search)}" aria-describedby="catalog-orbit"${current ? ' aria-current="true"' : ""}><canvas data-thumb="${p.id}" aria-hidden="true"></canvas><span><b>${escapeText(p.name)}</b><small>${escapeText(meta)}</small></span></a>`;
 }
 
@@ -186,10 +190,14 @@ function galleryGroups(cards: string[]) {
   }
   return groups.join("");
 }
-export function showCatalog(root: HTMLElement, selected: Preset) {
+export function showCatalog(
+  studio: StudioPage,
+  root: HTMLElement,
+  selected: Preset,
+) {
   const area = root.querySelector<HTMLElement>("#catalog-results");
   if (!area) return;
-  const q = new URLSearchParams(location.search);
+  const q = new URLSearchParams(studio.url.search);
   const selectedTags = q.getAll("tag").filter(Boolean);
   const pieces = selectedPieceCount(q);
   const items = presets.filter(
@@ -202,8 +210,8 @@ export function showCatalog(root: HTMLElement, selected: Preset) {
         selectedTags,
       ),
   );
-  const design = document.body.dataset.layout;
-  const gallery = design && document.body.dataset.panel === "library";
+  const design = studio.body.dataset.layout;
+  const gallery = design && studio.body.dataset.panel === "library";
   const pageSize =
     design === "gallery" || design === "manual" ? galleryPageSize : 8;
   const pages = Math.ceil(items.length / pageSize);
@@ -212,7 +220,7 @@ export function showCatalog(root: HTMLElement, selected: Preset) {
     Math.max(1, Math.trunc(Number(q.get("page"))) || 1),
   );
   const results = items.slice((page - 1) * pageSize, page * pageSize);
-  const cards = results.map((p) => presetCard(p, selected, design));
+  const cards = results.map((p) => presetCard(studio, p, selected, design));
   const filtered = filterKeys.some((k) => (k === "pieces" ? pieces : q.get(k)));
   area.innerHTML =
     '<div class="catalog-count"><span role="status">' +
@@ -248,12 +256,13 @@ export function showCatalog(root: HTMLElement, selected: Preset) {
   paintThumbnails(root);
 }
 export function updateCatalog(
+  studio: StudioPage,
   root: HTMLElement,
   p: Preset,
   key: string,
   value: string,
 ) {
-  const url = new URL(location.href);
+  const url = new URL(studio.url.href);
   if (key !== "page") url.searchParams.delete("page");
   if (key === "clear") {
     for (const input of root.querySelectorAll<
@@ -272,8 +281,8 @@ export function updateCatalog(
       url.searchParams.append(key, input.value);
   } else if (value) url.searchParams.set(key, value);
   else url.searchParams.delete(key);
-  history.replaceState(null, "", url);
-  for (const a of document.querySelectorAll<HTMLAnchorElement>(
+  studio.replace(url);
+  for (const a of studio.body.querySelectorAll<HTMLAnchorElement>(
     "header a, [data-guide-link]",
   )) {
     const to = new URL(a.href);
@@ -283,8 +292,8 @@ export function updateCatalog(
     }
     a.href = to.href;
   }
-  showCatalog(root, p);
-  if (key === "page" && document.body.dataset.layout) {
+  showCatalog(studio, root, p);
+  if (key === "page" && studio.body.dataset.layout) {
     root.querySelector<HTMLAnchorElement>(".preset-grid a")?.focus();
   }
   if (key === "clear")
